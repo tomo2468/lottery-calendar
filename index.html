@@ -1,0 +1,600 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>抽選カレンダー（共有）</title>
+<style>
+:root{--bg:#0b0e17;--panel:#141a2b;--panel2:#1a2138;--line:#26304d;
+--text:#e8ecf7;--muted:#93a0bd;--accent1:#7c5cff;--accent2:#00c2ff;
+--danger:#ff5c7a;--warn:#ffb84d;--ok:#2ee6a8}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1000px 500px at 80% -10%,#23306b 0%,transparent 60%),
+radial-gradient(800px 400px at -10% 0%,#123a4d 0%,transparent 55%),var(--bg);
+color:var(--text);font-family:"Segoe UI","Hiragino Kaku Gothic ProN","Yu Gothic UI",Meiryo,sans-serif}
+header{padding:20px 28px 4px}
+h1{font-size:25px;margin:0}
+h1.grad{background:linear-gradient(90deg,var(--accent1),var(--accent2));
+-webkit-background-clip:text;background-clip:text;color:transparent}
+main{max-width:1080px;margin:0 auto;padding:10px 20px 60px}
+.panel{background:linear-gradient(180deg,var(--panel2),var(--panel));
+border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0;
+box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.panel h2{margin:0 0 8px;font-size:17px}
+.hint{color:var(--muted);font-size:13px;line-height:1.65;margin:6px 0}
+.privacy{border:1px solid #1f6f57;background:rgba(46,230,168,.08);
+border-radius:12px;padding:10px 14px;font-size:13px;line-height:1.65}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel2);
+color:var(--text);border-radius:10px;padding:8px 14px;font-size:14px}
+button:hover{border-color:var(--accent2)}
+.filter-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.filter-row.flabel{font-size:12px;color:var(--muted);font-weight:700;min-width:64px}
+.filter-row button{border-radius:999px;padding:6px 16px;font-weight:700;opacity:.55}
+.filter-row button.active{opacity:1;background:linear-gradient(90deg,var(--accent1),var(--accent2));
+border-color:transparent;color:#fff}
+select,textarea{background:#0d1220;color:var(--text);border:1px solid var(--line);
+border-radius:10px;padding:8px;font-size:14px;font-family:inherit}
+.calendar-head{display:flex;align-items:center;gap:10px;margin:10px 0;flex-wrap:wrap}
+.calendar-head.month{font-size:19px;font-weight:800;min-width:140px;text-align:center}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.weekday{text-align:center;color:var(--muted);font-size:12px;font-weight:700;padding:4px 0}
+.weekday.sun{color:#ff8fa3}.weekday.sat{color:#7cc7ff}
+.day{min-height:100px;background:#0d1220;border:1px solid var(--line);
+border-radius:12px;padding:7px;cursor:pointer;overflow:hidden}
+.day.other-month{opacity:.38}
+.day.today{outline:2px solid var(--accent2);outline-offset:-2px}
+.day.selected{outline:2px solid var(--accent1);outline-offset:-2px}
+.day-num{font-weight:800;font-size:14px;margin-bottom:5px}
+.event{display:block;width:100%;text-align:left;border:none;border-radius:7px;
+padding:3px 6px;margin:3px 0;font-size:11px;line-height:1.35;color:var(--text);
+white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.event.pokemon{background:rgba(255,216,77,.20);border-left:4px solid #ffd84d}
+.event.onepiece{background:rgba(255,92,122,.20);border-left:4px solid #ff5c7a}
+.event.other{background:rgba(147,160,189,.18);border-left:4px solid #93a0bd}
+.event.etype{font-weight:800}
+.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin:8px 0}
+.swatch{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:5px}
+.entry{background:#0d1220;border:1px solid var(--line);border-radius:12px;
+padding:12px 14px;margin:8px 0;font-size:14px;line-height:1.6}
+.entry.title{font-weight:800}
+.entry a{color:var(--accent2)}
+.meta{color:var(--muted);font-size:13px}
+.cat-badge{font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px;
+border:1px solid var(--line);white-space:nowrap}
+.cat-pokemon{color:#ffd84d;border-color:#8a7420;background:rgba(255,216,77,.12)}
+.cat-onepiece{color:#ff8fa3;border-color:#8a3049;background:rgba(255,92,122,.12)}
+.cat-other{color:var(--muted)}
+.private-box{margin-top:10px;border-top:1px dashed var(--line);padding-top:10px}
+.private-box label{font-size:12px;color:var(--muted);display:block;margin-bottom:4px}
+.private-box textarea{width:100%;min-height:56px;resize:vertical}
+.private-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.empty{color:var(--muted);text-align:center;padding:22px 0}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+#notice{font-size:13px;color:var(--ok)}
+@media (max-width:720px){
+.day{min-height:74px;padding:5px}
+.event{font-size:10px;padding:2px 4px}
+main{padding:8px 10px 44px}
+header{padding:16px 14px 2px}
+}
+</style>
+</head>
+<body>
+<header>
+<h1><span class="grad">抽選カレンダー</span></h1>
+<p class="hint" id="exportedAt"></p>
+<div class="row" id="refreshRow" hidden>
+<button type="button" id="refreshBtn">最新に更新する</button>
+<span class="hint" id="loadStatus"></span>
+</div>
+</header>
+<main>
+<section class="panel">
+<div class="privacy">🔒 メモとリマインダーは、この端末のブラウザの中だけに保存されます。
+管理者や他の人には見えませんし、サーバーにも送られません。
+ブラウザのデータを消すとメモも消えるので、大事なメモは下の「メモを書き出す」で
+バックアップしてください。</div>
+<div class="filter-row" id="typeFilters">
+<span class="flabel">種類</span>
+<button type="button" data-type="apply">応募期間</button>
+<button type="button" data-type="result">結果</button>
+<button type="button" data-type="purchase">販売期間</button>
+</div>
+<div class="filter-row" id="categoryFilters">
+<span class="flabel">商品</span>
+<button type="button" data-category="all">全部</button>
+<button type="button" data-category="pokemon">ポケカ</button>
+<button type="button" data-category="onepiece">ワンピ</button>
+</div>
+<div class="filter-row">
+<span class="flabel">都道府県</span>
+<select id="prefectureFilter"></select>
+</div>
+<div class="calendar-head">
+<button type="button" id="prevMonth">← 前の月</button>
+<div class="month" id="calendarMonth"></div>
+<button type="button" id="nextMonth">次の月 →</button>
+<button type="button" id="thisMonth">今月</button>
+</div>
+<div class="legend">
+<span><span class="swatch" style="background:#ffd84d"></span>ポケカ</span>
+<span><span class="swatch" style="background:#ff5c7a"></span>ワンピ</span>
+<span><span class="swatch" style="background:#93a0bd"></span>その他</span>
+<span>応募＝応募期間（締切日は「締切」）　結果＝当選発表　販売＝販売・受取期間</span>
+</div>
+<div class="calendar-grid" id="calendarGrid"></div>
+<div id="dayDetail"></div>
+<div id="undated"></div>
+</section>
+
+<section class="panel">
+<h2>近いリマインダー</h2>
+<p class="hint">リマインダーを付けた抽選のうち、14日以内に知らせるものが出ます。
+ブラウザ通知は、このページを開いている間だけ届きます（閉じている間の通知はできません）。</p>
+<div id="reminders"></div>
+<div class="row">
+<button type="button" id="notifyBtn">通知を許可する</button>
+<span id="notice"></span>
+</div>
+</section>
+
+<section class="panel">
+<h2>メモのバックアップ</h2>
+<p class="hint">メモとリマインダーはこの端末の中だけにあるので、機種変更やブラウザの
+データ削除に備えて書き出しておけます。書き出したファイルは自分で保管してください。</p>
+<div class="row">
+<button type="button" id="exportMemoBtn">メモを書き出す</button>
+<button type="button" id="importMemoBtn">メモを読み込む</button>
+<input type="file" id="importMemoFile" accept=".json,application/json" hidden>
+</div>
+</section>
+</main>
+<script>
+"use strict";
+let RECORDS = [];
+const EXPORTED_AT = "";
+const DATA_URL = "https://gist.githubusercontent.com/tomo2468/d67b65dec3654976f7f6e2b8e0c2bd68/raw/lottery-calendar.json";
+const AUTO_UPDATE = true;
+const PRIVATE_KEY = "lottery-share-private-v1";
+const FILTER_KEY = "lottery-share-filters-v1";
+const CATEGORY_LABELS = {pokemon:"ポケカ", onepiece:"ワンピ", other:"その他"};
+const TYPE_LABELS = {apply:"応募期間", result:"結果", purchase:"販売期間"};
+const $ = id => document.getElementById(id);
+const esc = s => String(s?? "").replace(/[&<>"']/g,
+c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+if(AUTO_UPDATE){
+$("exportedAt").textContent =
+"共有カレンダー（開くたび最新の抽選情報を読み込みます）";
+$("refreshRow").hidden = false;
+}else{
+$("exportedAt").textContent =
+"共有カレンダー（" + EXPORTED_AT + " 時点の抽選情報です。新しい抽選は入りません）";
+}
+
+// ---- フィルター状態（このブラウザだけに保存）
+let filters = {types:["apply","result","purchase"], category:"all", prefecture:"all"};
+try{
+const saved = JSON.parse(localStorage.getItem(FILTER_KEY) || "null");
+if(saved && Array.isArray(saved.types)) filters = Object.assign(filters, saved);
+}catch(e){}
+function saveFilters(){
+try{ localStorage.setItem(FILTER_KEY, JSON.stringify(filters));}catch(e){}
+}
+
+// ---- プライベートメモ／リマインダー（このブラウザだけに保存）
+let privateData = {};
+try{ privateData = JSON.parse(localStorage.getItem(PRIVATE_KEY) || "{}") || {};}
+catch(e){ privateData = {};}
+function savePrivate(){
+try{ localStorage.setItem(PRIVATE_KEY, JSON.stringify(privateData));}catch(e){}
+}
+function privateFor(url){
+return privateData[url] || {memo:"", reminder:"none", notified:[]};
+}
+function setPrivate(url, patch){
+const current = privateFor(url);
+privateData[url] = Object.assign({}, current, patch);
+if(!privateData[url].memo && privateData[url].reminder === "none"
+&&!(privateData[url].notified || []).length){
+delete privateData[url];
+}
+savePrivate();
+}
+
+// ---- 日付ユーティリティ
+function dateKey(d){
+return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0")
++ "-" + String(d.getDate()).padStart(2,"0");
+}
+function parseDay(text){
+const m = String(text || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+return m? m[1] + "-" + m[2] + "-" + m[3]: "";
+}
+function addDays(key, days){
+const m = key.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+if(!m) return "";
+const d = new Date(Number(m[1]), Number(m[2])-1, Number(m[3]) + days);
+return dateKey(d);
+}
+function jpDate(key){
+const m = String(key || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+if(!m) return key || "";
+const year = Number(m[1]) === new Date().getFullYear()? "": m[1] + "年";
+return year + Number(m[2]) + "月" + Number(m[3]) + "日";
+}
+
+// ---- イベント生成とフィルター
+function recordEvents(rec){
+const events = [];
+const applyStart = parseDay(rec.apply_start);
+const deadline = parseDay(rec.apply_deadline);
+if(applyStart || deadline){
+let start = applyStart || deadline, end = deadline || applyStart;
+if(end < start){ const t = start; start = end; end = t;}
+events.push({type:"apply", label:"応募期間", start_date:start,
+end_date:end, deadline_date:deadline, rec:rec});
+}
+const result = parseDay(rec.result_date);
+if(result){
+events.push({type:"result", label:"結果", start_date:result,
+end_date:result, deadline_date:"", rec:rec});
+}
+const pStart = parseDay(rec.purchase_start);
+const pEnd = parseDay(rec.purchase_end);
+if(pStart || pEnd){
+let start = pStart || pEnd, end = pEnd || pStart;
+if(end < start){ const t = start; start = end; end = t;}
+events.push({type:"purchase", label:"販売期間", start_date:start,
+end_date:end, deadline_date:"", rec:rec});
+}
+return events;
+}
+function recordMatches(rec){
+if(filters.category!== "all" && rec.category!== filters.category) return false;
+if(filters.prefecture!== "all" && rec.prefecture!== filters.prefecture) return false;
+return true;
+}
+function visibleEvents(){
+const out = [];
+RECORDS.forEach(rec => {
+if(!recordMatches(rec)) return;
+recordEvents(rec).forEach(ev => {
+if(filters.types.includes(ev.type)) out.push(ev);
+});
+});
+out.sort((a,b) => (a.start_date + a.rec.title).localeCompare(b.start_date + b.rec.title));
+return out;
+}
+function undatedRecords(){
+return RECORDS.filter(rec => {
+if(!recordMatches(rec)) return false;
+const evs = recordEvents(rec);
+if(rec.result_text && filters.types.includes("result")) return true;
+return evs.length === 0 && filters.types.length === 3;
+});
+}
+
+// ---- カレンダー描画
+let cursor = new Date(); cursor.setDate(1);
+let selectedDate = "";
+function shortLabel(ev, key){
+if(ev.type === "apply") return key === ev.deadline_date? "締切": "応募";
+if(ev.type === "result") return "結果";
+return "販売";
+}
+function renderCalendar(){
+const events = visibleEvents();
+const year = cursor.getFullYear(), month = cursor.getMonth();
+$("calendarMonth").textContent = year + "年" + (month+1) + "月";
+const first = new Date(year, month, 1);
+const start = new Date(year, month, 1 - first.getDay());
+const todayKey = dateKey(new Date());
+let html = ["日","月","火","水","木","金","土"].map((d,i) =>
+'<div class="weekday' + (i===0?" sun":i===6?" sat":"") + '">' + d + "</div>").join("");
+for(let i=0;i<42;i++){
+const date = new Date(start.getFullYear(), start.getMonth(), start.getDate()+i);
+const key = dateKey(date);
+const dayEvents = events.filter(ev => ev.start_date <= key && key <= ev.end_date);
+const shown = dayEvents.slice(0,4).map(ev =>
+'<button type="button" class="event ' + esc(ev.rec.category) + '" title="'
++ esc(ev.label + " " + ev.rec.title) + '"><span class="etype">'
++ esc(shortLabel(ev, key)) + "</span> " + esc(ev.rec.title) + "</button>").join("");
+const more = dayEvents.length > 4
+? '<div class="meta" style="font-size:11px">ほか' + (dayEvents.length-4) + "件</div>": "";
+html += '<div class="day' + (date.getMonth()!==month?" other-month":"")
++ (key===todayKey?" today":"") + (key===selectedDate?" selected":"")
++ '" data-date="' + key + '"><div class="day-num">' + date.getDate()
++ "</div>" + shown + more + "</div>";
+}
+$("calendarGrid").innerHTML = html;
+document.querySelectorAll(".day").forEach(el => {
+el.addEventListener("click", () => selectDay(el.dataset.date));
+});
+renderDayDetail(events);
+renderUndated();
+}
+function selectDay(key){
+selectedDate = key;
+const m = key.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+if(m && (Number(m[1])!== cursor.getFullYear() || Number(m[2])-1!== cursor.getMonth())){
+cursor = new Date(Number(m[1]), Number(m[2])-1, 1);
+}
+renderCalendar();
+}
+function entryHtml(rec, label){
+const priv = privateFor(rec.url);
+const meta = [
+rec.shop? "【" + rec.shop + "】": "",
+rec.venue || "",
+rec.prefecture || "",
+label || "",
+].filter(Boolean).join("｜");
+const dates = [
+rec.apply_deadline? "締切 " + jpDate(parseDay(rec.apply_deadline)): "",
+rec.result_date? "結果 " + jpDate(parseDay(rec.result_date))
+: (rec.result_text? "結果 " + rec.result_text: ""),
+rec.purchase_end? "販売 〜" + jpDate(parseDay(rec.purchase_end)): "",
+].filter(Boolean).join("｜");
+return '<div class="entry">'
++ '<span class="cat-badge cat-' + esc(rec.category) + '">'
++ esc(CATEGORY_LABELS[rec.category] || "その他") + "</span> "
++ '<span class="title">' + esc(rec.title) + "</span>"
++ '<div class="meta">' + esc(meta) + "</div>"
++ (dates? '<div class="meta">' + esc(dates) + "</div>": "")
++ (rec.url? '<div><a href="' + esc(rec.url) + '" target="_blank" rel="noopener">'
++ esc(rec.url) + "</a></div>": "")
++ '<div class="private-box">'
++ "<label>プライベートメモ（この端末だけ）</label>"
++ '<textarea data-memo="' + esc(rec.url) + '" placeholder="自分だけのメモ">'
++ esc(priv.memo || "") + "</textarea>"
++ '<div class="private-row"><label style="margin:0">リマインダー</label>'
++ '<select data-reminder="' + esc(rec.url) + '">'
++ '<option value="none"' + (priv.reminder==="none"?" selected":"") + ">なし</option>"
++ '<option value="day_before"' + (priv.reminder==="day_before"?" selected":"") + ">前日に知らせる</option>"
++ '<option value="same_day"' + (priv.reminder==="same_day"?" selected":"") + ">当日に知らせる</option>"
++ "</select></div></div></div>";
+}
+function bindPrivateInputs(root){
+root.querySelectorAll("[data-memo]").forEach(el => {
+el.addEventListener("input", () => {
+setPrivate(el.dataset.memo, {memo: el.value});
+renderReminders();
+});
+});
+root.querySelectorAll("[data-reminder]").forEach(el => {
+el.addEventListener("change", () => {
+setPrivate(el.dataset.reminder, {reminder: el.value});
+renderReminders();
+checkNotifications();
+});
+});
+}
+function renderDayDetail(events){
+const box = $("dayDetail");
+if(!selectedDate){
+box.innerHTML = '<p class="hint">日付を押すと、その日の抽選とメモ欄が出ます。</p>';
+return;
+}
+const dayEvents = events.filter(ev => ev.start_date <= selectedDate && selectedDate <= ev.end_date);
+box.innerHTML = "<h3>" + esc(jpDate(selectedDate)) + "の抽選（" + dayEvents.length + "件）</h3>"
++ (dayEvents.length
+? dayEvents.map(ev => entryHtml(ev.rec, ev.label)).join("")
+: '<div class="empty">この日の抽選はありません。</div>');
+bindPrivateInputs(box);
+}
+function renderUndated(){
+const box = $("undated");
+const list = undatedRecords();
+if(!list.length){ box.innerHTML = ""; return;}
+box.innerHTML = "<h3>日付未定（" + list.length + "件）</h3>"
++ list.map(rec => entryHtml(rec, rec.result_text? "結果 " + rec.result_text: "日付未定")).join("");
+bindPrivateInputs(box);
+}
+
+// ---- リマインダー
+function reminderTargets(rec){
+const targets = [];
+const deadline = parseDay(rec.apply_deadline);
+if(deadline) targets.push({kind:"応募締切", date:deadline});
+const result = parseDay(rec.result_date);
+if(result) targets.push({kind:"結果", date:result});
+const sale = parseDay(rec.purchase_start);
+if(sale) targets.push({kind:"販売開始", date:sale});
+return targets;
+}
+function upcomingReminders(){
+const today = dateKey(new Date());
+const limit = addDays(today, 14);
+const out = [];
+RECORDS.forEach(rec => {
+const priv = privateFor(rec.url);
+if(priv.reminder === "none") return;
+reminderTargets(rec).forEach(t => {
+const notifyDate = priv.reminder === "day_before"? addDays(t.date, -1): t.date;
+if(notifyDate >= today && notifyDate <= limit){
+out.push({rec:rec, kind:t.kind, date:t.date, notifyDate:notifyDate,
+memo:priv.memo || ""});
+}
+});
+});
+out.sort((a,b) => (a.notifyDate + a.rec.title).localeCompare(b.notifyDate + b.rec.title));
+return out;
+}
+function renderReminders(){
+const list = upcomingReminders();
+const box = $("reminders");
+if(!list.length){
+box.innerHTML = '<div class="empty">近いリマインダーはありません。'
++ "日付を押して抽選を開き、リマインダーを付けられます。</div>";
+return;
+}
+box.innerHTML = list.map(r =>
+'<div class="entry"><span class="title">' + esc(r.kind) + " " + esc(jpDate(r.date))
++ "</span>　" + esc(r.rec.title)
++ '<div class="meta">' + esc(jpDate(r.notifyDate)) + "にお知らせ"
++ (r.memo? "｜メモ: " + esc(r.memo): "") + "</div></div>").join("");
+}
+function checkNotifications(){
+if(!("Notification" in window) || Notification.permission!== "granted") return;
+const today = dateKey(new Date());
+upcomingReminders().forEach(r => {
+if(r.notifyDate!== today) return;
+const priv = privateFor(r.rec.url);
+const key = r.kind + "|" + r.date + "|" + priv.reminder;
+if((priv.notified || []).includes(key)) return;
+try{
+new Notification("抽選リマインダー: " + r.kind + " " + jpDate(r.date),
+{body: r.rec.title + (r.memo? "\n" + r.memo: "")});
+}catch(e){ return;}
+setPrivate(r.rec.url, {notified:(priv.notified || []).concat([key])});
+});
+}
+$("notifyBtn").addEventListener("click", async () => {
+if(!("Notification" in window)){
+$("notice").textContent = "このブラウザは通知に対応していません。";
+return;
+}
+const perm = await Notification.requestPermission();
+$("notice").textContent = perm === "granted"
+? "通知を許可しました。このページを開いている間に知らせます。"
+: "通知は許可されませんでした。近いリマインダーの一覧で確認してください。";
+checkNotifications();
+});
+
+// ---- メモの書き出し／読み込み
+$("exportMemoBtn").addEventListener("click", () => {
+const payload = {app:"lottery-share-memo", version:1,
+exported_at:new Date().toISOString(), private:privateData};
+const blob = new Blob([JSON.stringify(payload, null, 2)],
+{type:"application/json"});
+const a = document.createElement("a");
+a.href = URL.createObjectURL(blob);
+a.download = "lottery-memo.json";
+a.click();
+setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+$("notice").textContent = "メモを書き出しました。ファイルは自分で保管してください。";
+});
+$("importMemoBtn").addEventListener("click", () => $("importMemoFile").click());
+$("importMemoFile").addEventListener("change", ev => {
+const file = ev.target.files[0];
+if(!file) return;
+file.text().then(text => {
+const data = JSON.parse(text);
+const incoming = data && data.private? data.private: data;
+if(!incoming || typeof incoming!== "object") throw new Error("形式が違います");
+if(!confirm("読み込んだメモで、今のメモを置き換えます。よろしいですか？")) return;
+privateData = incoming;
+savePrivate();
+renderCalendar();
+renderReminders();
+$("notice").textContent = "メモを読み込みました。";
+}).catch(e => {
+$("notice").textContent = "読み込めませんでした: " + e.message;
+});
+ev.target.value = "";
+});
+
+// ---- フィルターUI
+function renderFilterButtons(){
+document.querySelectorAll("#typeFilters button").forEach(btn => {
+btn.classList.toggle("active", filters.types.includes(btn.dataset.type));
+});
+document.querySelectorAll("#categoryFilters button").forEach(btn => {
+btn.classList.toggle("active", filters.category === btn.dataset.category);
+});
+$("prefectureFilter").value = filters.prefecture;
+}
+document.querySelectorAll("#typeFilters button").forEach(btn => {
+btn.addEventListener("click", () => {
+const type = btn.dataset.type;
+if(filters.types.includes(type)){
+filters.types = filters.types.filter(t => t!== type);
+}else{
+filters.types.push(type);
+}
+saveFilters(); renderFilterButtons(); renderCalendar();
+});
+});
+document.querySelectorAll("#categoryFilters button").forEach(btn => {
+btn.addEventListener("click", () => {
+filters.category = btn.dataset.category;
+saveFilters(); renderFilterButtons(); renderCalendar();
+});
+});
+function initPrefectures(){
+const prefs = [];
+RECORDS.forEach(rec => {
+if(rec.prefecture &&!prefs.includes(rec.prefecture)) prefs.push(rec.prefecture);
+});
+prefs.sort((a,b) => (a === "全国"? -1: b === "全国"? 1: a.localeCompare(b, "ja")));
+$("prefectureFilter").innerHTML = '<option value="all">全部</option>'
++ prefs.map(p => '<option value="' + esc(p) + '">' + esc(p) + "</option>").join("");
+if(filters.prefecture!== "all" &&!prefs.includes(filters.prefecture)){
+filters.prefecture = "all";
+}
+$("prefectureFilter").value = filters.prefecture;
+}
+$("prefectureFilter").addEventListener("change", ev => {
+filters.prefecture = ev.target.value;
+saveFilters(); renderCalendar();
+});
+initPrefectures();
+$("prevMonth").addEventListener("click", () => {
+cursor = new Date(cursor.getFullYear(), cursor.getMonth()-1, 1);
+renderCalendar();
+});
+$("nextMonth").addEventListener("click", () => {
+cursor = new Date(cursor.getFullYear(), cursor.getMonth()+1, 1);
+renderCalendar();
+});
+$("thisMonth").addEventListener("click", () => {
+const now = new Date();
+cursor = new Date(now.getFullYear(), now.getMonth(), 1);
+selectedDate = dateKey(now);
+renderCalendar();
+});
+
+function renderAll(){
+initPrefectures();
+renderFilterButtons();
+renderCalendar();
+renderReminders();
+checkNotifications();
+}
+let loadingRecords = false;
+async function loadLatestRecords(){
+if(!AUTO_UPDATE || !DATA_URL || loadingRecords) return;
+loadingRecords = true;
+const status = $("loadStatus");
+status.textContent = "最新の抽選情報を読み込んでいます…";
+try{
+const sep = DATA_URL.includes("?")? "&": "?";
+const res = await fetch(DATA_URL + sep + "t=" + Date.now(),
+{cache:"no-store"});
+if(!res.ok) throw new Error("HTTP " + res.status);
+const data = await res.json();
+const records = Array.isArray(data)? data: data.records;
+if(!Array.isArray(records)) throw new Error("データの形が違います");
+RECORDS = records;
+const updated = data && data.updated_at? "（最終更新 " + data.updated_at + "）": "";
+status.textContent = "最新の抽選情報です" + updated;
+renderAll();
+}catch(e){
+status.textContent = "最新の抽選情報を読み込めませんでした（"
++ e.message + "）。少し待って「最新に更新する」を押してください。";
+}finally{
+loadingRecords = false;
+}
+}
+$("refreshBtn").addEventListener("click", loadLatestRecords);
+document.addEventListener("visibilitychange", () => {
+if(document.visibilityState === "visible") loadLatestRecords();
+});
+renderAll();
+loadLatestRecords();
+setInterval(checkNotifications, 60000);
+</script>
+</body>
+</html>
