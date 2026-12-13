@@ -5,50 +5,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>抽選カレンダー（共有）</title>
-<script>
-try{document.documentElement.dataset.theme =
-  localStorage.getItem("lottery-calendar-theme") === "dark" ? "dark" : "cute";}catch(e){}
-</script>
 <style>
 :root{
---bg:#fff6f9; --panel:#ffffff; --panel2:#fff0f6; --line:#f3c6da;
-    --text:#5b3a4a; --muted:#a06a82; --accent1:#ff7eb6; --accent2:#5fb8f5;
-    --danger:#e5486c; --warn:#d97c06; --ok:#159a6c;
-    --card-bg:#fffafd; --input-bg:#ffffff; --shadow:0 10px 30px rgba(255,126,182,.20);
-    --bubble1:rgba(255,183,213,.55); --bubble2:rgba(168,216,255,.50);
-    --bubble3:rgba(190,242,214,.55); --dot:rgba(255,126,182,.20);
-    --privacy-bg:rgba(190,242,214,.35); --privacy-line:#8fd8b8;
-}
-:root[data-theme="dark"]{
---bg:#0b0e17; --panel:#141a2b; --panel2:#1a2138; --line:#26304d;
-    --text:#e8ecf7; --muted:#93a0bd; --accent1:#7c5cff; --accent2:#00c2ff;
-    --danger:#ff5c7a; --warn:#ffb84d; --ok:#2ee6a8;
-    --card-bg:var(--card-bg); --input-bg:var(--card-bg); --shadow:0 10px 30px rgba(0,0,0,.35);
-    --bubble1:rgba(35,48,107,.85); --bubble2:rgba(18,58,77,.80);
-    --bubble3:rgba(60,30,90,.55); --dot:rgba(124,92,255,.16);
-    --privacy-bg:rgba(46,230,168,.08); --privacy-line:#1f6f57;
+    --bg:#ffffff; --panel:#ffffff; --panel2:#ffffff; --line:#f97316;
+    --text:#000000; --muted:#333333; --accent1:#ea580c; --accent2:#f97316;
+    --danger:#9a3412; --warn:#c2410c; --ok:#000000;
+    --card-bg:#ffffff; --input-bg:#ffffff; --shadow:0 4px 14px rgba(249,115,22,.14);
+    --privacy-bg:#ffffff; --privacy-line:#f97316;
 }
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;
-     background:
-     radial-gradient(420px 420px at 88% -6%,var(--bubble1) 0%,transparent 62%),
-     radial-gradient(360px 360px at -8% 12%,var(--bubble2) 0%,transparent 60%),
-     radial-gradient(300px 300px at 72% 108%,var(--bubble3) 0%,transparent 60%),
-     linear-gradient(180deg,var(--panel2),var(--bg));
-     color:var(--text);font-family:"Segoe UI","Hiragino Kaku Gothic ProN","Yu Gothic UI",Meiryo,sans-serif;}
-body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
-     background:
-     radial-gradient(circle,var(--dot) 2.2px,transparent 2.8px),
-     radial-gradient(circle,var(--bubble2) 1.8px,transparent 2.4px);
-     background-size:96px 96px,140px 140px;background-position:0 0,48px 70px;}
+body{margin:0;min-height:100vh;background:#ffffff;color:var(--text);font-family:"Segoe UI","Hiragino Kaku Gothic ProN","Yu Gothic UI",Meiryo,sans-serif;}
 header,main{position:relative;z-index:1}
 header{padding:20px 28px 4px}
 h1{font-size:25px;margin:0}
-h1.grad{background:linear-gradient(90deg,var(--accent1),var(--accent2));
--webkit-background-clip:text;background-clip:text;color:transparent}
+h1.grad{color:#000000;border-bottom:3px solid var(--accent2)}
 main{max-width:1080px;margin:0 auto;padding:10px 20px 60px}
-.panel{background:linear-gradient(180deg,var(--panel2),var(--panel));
-border:1px solid var(--line);border-radius:24px;padding:18px;margin:14px 0;
+.panel{background:#ffffff;
+border:2px solid var(--line);border-radius:16px;padding:18px;margin:14px 0;
 box-shadow:var(--shadow)}
 .panel h2{margin:0 0 8px;font-size:17px}
 .hint{color:var(--muted);font-size:13px;line-height:1.65;margin:6px 0}
@@ -60,13 +33,13 @@ button:hover{border-color:var(--accent2)}
 .filter-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
 .filter-row.flabel{font-size:12px;color:var(--muted);font-weight:700;min-width:64px}
 .filter-row button{border-radius:999px;padding:6px 16px;font-weight:700;opacity:.55}
-.filter-row button.active{opacity:1;background:linear-gradient(90deg,var(--accent1),var(--accent2));
-border-color:transparent;color:#fff}
+.filter-row button.active{opacity:1;background:#ffedd5;
+border:2px solid var(--accent1);color:#000000}
 .region-filter{align-items:flex-start}
 .region-buttons{display:flex;gap:8px;flex-wrap:wrap;flex:1}
 .region-buttons button{border-radius:999px;padding:6px 14px;font-weight:700;opacity:.6}
-.region-buttons button.active{opacity:1;background:linear-gradient(90deg,var(--accent1),var(--accent2));
-border-color:transparent;color:#fff}
+.region-buttons button.active{opacity:1;background:#ffedd5;
+border:2px solid var(--accent1);color:#000000}
 .region-buttons button.expanded{opacity:1;border-color:var(--accent2)}
 .prefecture-buttons{display:none;gap:6px;flex-wrap:wrap;width:100%;
 margin:2px 0 4px 72px;padding:8px 10px;border:1px dashed var(--line);
@@ -74,17 +47,15 @@ border-radius:14px;background:var(--card-bg)}
 .prefecture-buttons.open{display:flex}
 .prefecture-buttons button{border-radius:999px;padding:4px 12px;font-size:13px;
 font-weight:700;opacity:.65}
-.prefecture-buttons button.active{opacity:1;background:linear-gradient(90deg,var(--accent1),var(--accent2));
-border-color:transparent;color:#fff}
+.prefecture-buttons button.active{opacity:1;background:#ffedd5;
+border:2px solid var(--accent1);color:#000000}
 select,textarea,input{background:var(--card-bg);color:var(--text);border:1px solid var(--line);
 border-radius:10px;padding:8px;font-size:14px;font-family:inherit}
 .calendar-head{display:flex;align-items:center;gap:10px;margin:10px 0;flex-wrap:wrap}
 .calendar-head.month{font-size:19px;font-weight:800;min-width:140px;text-align:center}
 .calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
 .weekday{text-align:center;color:var(--muted);font-size:12px;font-weight:700;padding:4px 0}
-.weekday.sun{color:#e5486c}.weekday.sat{color:#2f8fd0}
-:root[data-theme="dark"] .cat-pokemon{color:#ffd84d}
-:root[data-theme="dark"] .cat-onepiece{color:#ff8fa3}
+.weekday.sun{color:#c2410c}.weekday.sat{color:#000000}
 .day{min-height:100px;background:var(--card-bg);border:1px solid var(--line);
 border-radius:12px;padding:7px;cursor:pointer;overflow:hidden}
 .day.other-month{opacity:.38}
@@ -94,9 +65,9 @@ border-radius:12px;padding:7px;cursor:pointer;overflow:hidden}
 .event{display:block;width:100%;text-align:left;border:none;border-radius:7px;
 padding:3px 6px;margin:3px 0;font-size:11px;line-height:1.35;color:var(--text);
 white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.event.pokemon{background:rgba(255,216,77,.20);border-left:4px solid #ffd84d}
-.event.onepiece{background:rgba(255,92,122,.20);border-left:4px solid #ff5c7a}
-.event.other{background:rgba(147,160,189,.18);border-left:4px solid #93a0bd}
+.event.pokemon{background:#ffedd5;border:1px solid #f97316;border-left:5px solid #ea580c}
+.event.onepiece{background:repeating-linear-gradient(45deg,#ffffff 0 6px,#ffedd5 6px 12px);border:1px dashed #000000;border-left:5px solid #000000}
+.event.other{background:#ffffff;border:1px dotted #000000;border-left:5px solid #f97316}
 .event.etype{font-weight:800}
 .legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin:8px 0}
 .swatch{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:5px}
@@ -107,8 +78,8 @@ padding:12px 14px;margin:8px 0;font-size:14px;line-height:1.6}
 .meta{color:var(--muted);font-size:13px}
 .cat-badge{font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px;
 border:1px solid var(--line);white-space:nowrap}
-.cat-pokemon{color:#9a7400;border-color:#e3c766;background:rgba(255,216,77,.28)}
-.cat-onepiece{color:#c22e52;border-color:#f2a3b8;background:rgba(255,92,122,.16)}
+.cat-pokemon{color:#000000;border:2px solid #ea580c;background:#ffedd5}
+.cat-onepiece{color:#000000;border:2px dashed #000000;background:#ffffff}
 .cat-other{color:var(--muted)}
 .private-box{margin-top:10px;border-top:1px dashed var(--line);padding-top:10px}
 .private-box label{font-size:12px;color:var(--muted);display:block;margin-bottom:4px}
@@ -119,8 +90,8 @@ border:1px solid var(--line);white-space:nowrap}
 .intake-panel{border:2px solid var(--accent1)}
 .intake-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
 .intake-row textarea{flex:1 1 320px;min-height:52px;resize:vertical}
-.intake-row button.primary{background:linear-gradient(90deg,var(--accent1),var(--accent2));
-border-color:transparent;color:#fff;font-weight:800;padding:10px 26px}
+.intake-row button.primary{background:#ffedd5;
+border:2px solid var(--accent1);color:#000000;font-weight:800;padding:10px 26px}
 #intakeStatus{font-size:13px;color:var(--muted)}
 #intakeStatus.ok{color:var(--ok)} #intakeStatus.err{color:var(--danger)}
 #notice{font-size:13px;color:var(--ok)}
@@ -136,7 +107,7 @@ header{padding:16px 14px 2px}
 <body>
 <header>
 <h1><span class="grad">抽選カレンダー</span></h1>
-<div class="row"><button type="button" id="themeBtn" aria-label="見た目を切り替える">かわいい／ダーク</button></div>
+<div class="row"></div>
 <p class="hint" id="exportedAt"></p>
 <div class="row" id="refreshRow" hidden>
 <button type="button" id="refreshBtn">最新に更新する</button>
@@ -183,9 +154,9 @@ header{padding:16px 14px 2px}
 <button type="button" id="thisMonth">今月</button>
 </div>
 <div class="legend">
-<span><span class="swatch" style="background:#ffd84d"></span>ポケカ</span>
-<span><span class="swatch" style="background:#ff5c7a"></span>ワンピ</span>
-<span><span class="swatch" style="background:#93a0bd"></span>その他</span>
+<span><span class="swatch" style="background:#ffedd5;border:2px solid #ea580c"></span>ポケカ</span>
+<span><span class="swatch" style="background:repeating-linear-gradient(45deg,#fff 0 4px,#ffedd5 4px 8px);border:1px dashed #000"></span>ワンピ</span>
+<span><span class="swatch" style="background:#fff;border:1px dotted #000"></span>その他</span>
 <span>締切＝応募最終日　結果＝結果最終日　販売最終日＝販売・受取最終日</span>
 </div>
 <div class="calendar-grid" id="calendarGrid"></div>
@@ -222,21 +193,9 @@ let PREFECTURES = ["全国", "茨城県", "栃木県", "群馬県"];
 const EXPORTED_AT = "";
 const DATA_URL = "https://gist.githubusercontent.com/tomo2468/d67b65dec3654976f7f6e2b8e0c2bd68/raw/lottery-calendar.json";
 const AUTO_UPDATE = true;
-const WEBHOOK_URL = "https://discordapp.com/api/webhooks/1581354826858635375/zjQfzLEkwGSZQOu3HGpgJONCwxzicjkVWzCAtvdyWLSjTD3j2l3dsSJYubwLmJFsN8Cr";
+const INTAKE_URL = "https://discordapp.com/api/webhooks/1581354826858635375/zjQfzLEkwGSZQOu3HGpgJONCwxzicjkVWzCAtvdyWLSjTD3j2l3dsSJYubwLmJFsN8Cr";
+const INTAKE_MODE = "webhook";
 const PRIVATE_KEY = "lottery-share-private-v1";
-const THEME_KEY = "lottery-calendar-theme";
-function applyTheme(theme){
-document.documentElement.dataset.theme = theme === "dark" ? "dark" : "cute";
-const btn = document.getElementById("themeBtn");
-if(btn) btn.textContent = document.documentElement.dataset.theme === "dark"
-? "ダーク表示中（かわいいに変える）" : "かわいい表示中（ダークに変える）";
-}
-try{ applyTheme(localStorage.getItem(THEME_KEY) || "cute"); }catch(e){ applyTheme("cute"); }
-document.getElementById("themeBtn").addEventListener("click", () => {
-const next = document.documentElement.dataset.theme === "dark" ? "cute" : "dark";
-applyTheme(next);
-try{ localStorage.setItem(THEME_KEY, next); }catch(e){}
-});
 const FILTER_KEY = "lottery-share-filters-v1";
 const CATEGORY_LABELS = {pokemon:"ポケカ", onepiece:"ワンピ", other:"その他"};
 const TYPE_LABELS = {apply:"応募期間", result:"結果", purchase:"販売期間"};
@@ -755,11 +714,11 @@ $("refreshBtn").addEventListener("click", loadLatestRecords);
 document.addEventListener("visibilitychange", () => {
 if(document.visibilityState === "visible") loadLatestRecords();
 });
-// ---- #url 入力欄（Discordの #url へウェブフックで投稿する）
+// ---- #url 入力欄（中継またはDiscordの #url へ投稿する）
 (function initIntake(){
 const panel = $("intakePanel"), btn = $("intakeBtn"),
       box = $("intakeUrls"), status = $("intakeStatus");
-if(!AUTO_UPDATE || !WEBHOOK_URL){
+if(!AUTO_UPDATE || !INTAKE_URL){
 panel.querySelector(".intake-row").hidden = true;
 $("intakeHint").textContent =
 "このカレンダーからの追加は未設定です。管理者が設定すると、ここに抽選URLを貼って追加できるようになります。";
@@ -797,14 +756,26 @@ let sent = false, opaque = false;
 for(const content of chunks){
 sent = false;
 try{
-const res = await fetch(WEBHOOK_URL, {
+const payload = INTAKE_MODE === "relay"
+? {content: content}
+: {content: content, username: "抽選カレンダー #url",
+   allowed_mentions: {parse: []}};
+const res = await fetch(INTAKE_URL, {
 method: "POST",
 headers: {"Content-Type": "application/json"},
-body: JSON.stringify({content: content,
-username: "抽選カレンダー #url",
-allowed_mentions: {parse: []}}),
+body: JSON.stringify(payload),
 });
-if(res.ok){ sent = true; }
+if(res.ok){
+let relayOk = true;
+if(INTAKE_MODE === "relay"){
+try{ const data = await res.json(); relayOk = !data || data.ok !== false; }
+catch(e){ relayOk = true; }
+}
+if(relayOk){ sent = true; }
+else{
+setStatus("送信できませんでした。管理者に伝えてください。", "err");
+}
+}
 else if(res.status === 429){
 setStatus("少し混み合っています。1分ほど待って、もう一度押してください。", "err");
 }
@@ -813,13 +784,17 @@ setStatus("送信できませんでした（" + res.status +
 "）。管理者に伝えてください。", "err");
 }
 }catch(e){
+if(INTAKE_MODE === "relay"){
+setStatus("送信できませんでした。インターネット接続を確認して、もう一度押してください。", "err");
+break;
+}
 // CORS等で結果を読めない場合でも、届いていることがある。
 // フォーム形式で送り直し、失敗とは言い切らない。
 try{
 const form = new URLSearchParams();
 form.set("content", content);
 form.set("username", "抽選カレンダー #url");
-await fetch(WEBHOOK_URL, {method: "POST", mode: "no-cors", body: form});
+await fetch(INTAKE_URL, {method: "POST", mode: "no-cors", body: form});
 sent = true; opaque = true;
 }catch(e2){
 setStatus("送信できませんでした。インターネット接続を確認して、もう一度押してください。", "err");
