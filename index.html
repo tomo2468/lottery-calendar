@@ -53,7 +53,7 @@ select,textarea,input{background:var(--card-bg);color:var(--text);border:1px sol
 border-radius:10px;padding:8px;font-size:14px;font-family:inherit}
 .calendar-head{display:flex;align-items:center;gap:10px;margin:10px 0;flex-wrap:wrap}
 .calendar-head.month{font-size:19px;font-weight:800;min-width:140px;text-align:center}
-.calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .weekday{text-align:center;color:var(--muted);font-size:12px;font-weight:700;padding:4px 0}
 .weekday.sun{color:#c2410c}.weekday.sat{color:#000000}
 .day{min-height:100px;background:var(--card-bg);border:1px solid var(--line);
@@ -95,12 +95,37 @@ border:2px solid var(--accent1);color:#000000;font-weight:800;padding:10px 26px}
 #intakeStatus{font-size:13px;color:var(--muted)}
 #intakeStatus.ok{color:var(--ok)} #intakeStatus.err{color:var(--danger)}
 #notice{font-size:13px;color:var(--ok)}
+details.help{padding:10px 14px}
+details.help summary{cursor:pointer;font-weight:800;color:var(--accent1);font-size:15px;padding:4px 0}
+details.help .hint{margin:8px 0}
 @media (max-width:720px){
 .prefecture-buttons{margin-left:0}
-.day{min-height:74px;padding:5px}
-.event{font-size:10px;padding:2px 4px}
-main{padding:8px 10px 44px}
-header{padding:16px 14px 2px}
+main{padding:6px 8px 36px}
+header{padding:12px 12px 0}
+h1{font-size:20px}
+.panel{padding:10px;margin:8px 0;border-radius:12px}
+.panel h2{font-size:15px;margin-bottom:4px}
+.hint{font-size:12px;margin:4px 0}
+button{padding:6px 10px;font-size:13px}
+.filter-row{gap:5px;margin:5px 0}
+.filter-row .flabel{min-width:38px}
+.filter-row button,.region-buttons button{padding:4px 10px;font-size:12px}
+.prefecture-buttons{padding:6px;gap:4px}
+.prefecture-buttons button{padding:3px 9px;font-size:12px}
+.intake-row{gap:6px;margin-top:6px}
+.intake-row textarea{min-height:40px;flex-basis:200px;padding:8px}
+.intake-row button.primary{padding:8px 18px}
+.calendar-head{gap:6px;margin:6px 0}
+.calendar-head .month{font-size:16px;min-width:104px}
+.calendar-head button{padding:5px 9px;font-size:12px}
+.legend{gap:8px;font-size:11px;margin:5px 0}
+.calendar-grid{gap:3px}
+.weekday{font-size:11px;padding:2px 0}
+.day{min-height:52px;padding:3px;border-radius:8px}
+.day-num{font-size:12px;margin-bottom:2px}
+.event{font-size:9px;padding:1px 3px;margin:2px 0;border-radius:5px;line-height:1.25}
+.entry{padding:8px 10px;font-size:13px;line-height:1.5}
+.private-box textarea{min-height:40px}
 }
 </style>
 </head>
@@ -117,8 +142,7 @@ header{padding:16px 14px 2px}
 <main>
 <section class="panel intake-panel" id="intakePanel">
 <h2>#url　抽選URLを貼る</h2>
-<p class="hint" id="intakeHint">抽選URLを貼って「追加」を押すと、Discordで振り分けられて
-このカレンダーにも入ります（複数URLでもOK。反映まで少し時間がかかります）。</p>
+<p class="hint" id="intakeHint">抽選URLを貼って「追加」を押してください（複数OK）。</p>
 <div class="intake-row">
 <textarea id="intakeUrls" placeholder="抽選URLを貼る（複数ある場合は改行）"></textarea>
 <button type="button" class="primary" id="intakeBtn">追加</button>
@@ -126,10 +150,6 @@ header{padding:16px 14px 2px}
 <div class="row"><span id="intakeStatus"></span></div>
 </section>
 <section class="panel">
-<div class="privacy">🔒 メモとリマインダーは、この端末のブラウザの中だけに保存されます。
-管理者や他の人には見えませんし、サーバーにも送られません。
-ブラウザのデータを消すとメモも消えるので、大事なメモは下の「メモを書き出す」で
-バックアップしてください。</div>
 <div class="filter-row" id="typeFilters">
 <span class="flabel">種類</span>
 <button type="button" data-type="apply">応募期間</button>
@@ -157,7 +177,6 @@ header{padding:16px 14px 2px}
 <span><span class="swatch" style="background:#ffedd5;border:2px solid #ea580c"></span>ポケカ</span>
 <span><span class="swatch" style="background:repeating-linear-gradient(45deg,#fff 0 4px,#ffedd5 4px 8px);border:1px dashed #000"></span>ワンピ</span>
 <span><span class="swatch" style="background:#fff;border:1px dotted #000"></span>その他</span>
-<span>締切＝応募最終日　結果＝結果最終日　販売最終日＝販売・受取最終日</span>
 </div>
 <div class="calendar-grid" id="calendarGrid"></div>
 <div id="dayDetail"></div>
@@ -166,8 +185,6 @@ header{padding:16px 14px 2px}
 
 <section class="panel">
 <h2>近いリマインダー</h2>
-<p class="hint">リマインダーを付けた抽選のうち、14日以内に知らせるものが出ます。
-ブラウザ通知は、このページを開いている間だけ届きます（閉じている間の通知はできません）。</p>
 <div id="reminders"></div>
 <div class="row">
 <button type="button" id="notifyBtn">通知を許可する</button>
@@ -175,16 +192,30 @@ header{padding:16px 14px 2px}
 </div>
 </section>
 
-<section class="panel">
-<h2>メモのバックアップ</h2>
-<p class="hint">メモとリマインダーはこの端末の中だけにあるので、機種変更やブラウザの
+<details class="panel help">
+<summary>説明・使い方</summary>
+<p class="hint">抽選URLを「#url」欄に貼って「追加」を押すと、Discordで都道府県ごとに
+振り分けられて、このカレンダーにも入ります。反映まで少し時間がかかります。
+知らないサイトのURLは、管理者の確認待ちになることがあります。</p>
+<p class="hint">カレンダーの表示は最終日だけです。締切＝応募最終日、結果＝結果最終日、
+販売最終日＝販売・受取最終日です。日付を押すと、その日の抽選の詳細とメモ欄が出ます。
+上のボタンで種類・商品・地域／都道府県を絞り込めます。</p>
+<div class="privacy">🔒 メモとリマインダーは、この端末のブラウザの中だけに保存されます。
+管理者や他の人には見えませんし、サーバーにも送られません。
+ブラウザのデータを消すとメモも消えるので、大事なメモは下の「メモを書き出す」で
+バックアップしてください。</div>
+<p class="hint">リマインダーは、付けた抽選のうち14日以内に知らせるものが
+「近いリマインダー」に出ます。ブラウザ通知は、このページを開いている間だけ届きます
+（閉じている間の通知はできません）。</p>
+<p class="hint"><b>メモのバックアップ</b><br>
+メモとリマインダーはこの端末の中だけにあるので、機種変更やブラウザの
 データ削除に備えて書き出しておけます。書き出したファイルは自分で保管してください。</p>
 <div class="row">
 <button type="button" id="exportMemoBtn">メモを書き出す</button>
 <button type="button" id="importMemoBtn">メモを読み込む</button>
 <input type="file" id="importMemoFile" accept=".json,application/json" hidden>
 </div>
-</section>
+</details>
 </main>
 <script>
 "use strict";
@@ -259,28 +290,29 @@ function renderRegionFilter(){
 const regionBox = $("regionFilter");
 const prefBox = $("prefectureButtons");
 if(!regionBox || !prefBox) return;
-const selectedRegion = selectedRegionName();
-let html = '<button type="button" data-region-value="all" class="'
+let html = '<button type="button" data-region-value="all" aria-pressed="'
++ (filters.prefecture === "all") + '" class="'
 + (filters.prefecture === "all" ? "active" : "") + '">全部</button>';
-html += '<button type="button" data-region-value="全国" class="'
+html += '<button type="button" data-region-value="全国" aria-pressed="'
++ (filters.prefecture === "全国") + '" class="'
 + (filters.prefecture === "全国" ? "active" : "") + '">全国</button>';
 Object.keys(REGION_PREFECTURES).forEach(region => {
-const active = selectedRegion === region;
+// 地域ボタン自体が「地域まるごと」。県を選んでいる時は地域は
+// activeにせず、開いている印（expanded）だけ付けて区別する。
+const active = filters.prefecture === "region:" + region;
 const expanded = expandedRegion === region;
 html += '<button type="button" data-region="' + esc(region)
-+ '" aria-expanded="' + expanded + '" class="'
-+ (active ? "active" : "") + (expanded ? " expanded" : "") + '">'
++ '" aria-expanded="' + expanded + '" aria-pressed="' + active
++ '" class="' + (active ? "active" : "")
++ (expanded ? " expanded" : "") + '">'
 + esc(region) + " " + (expanded ? "▾" : "▸") + "</button>";
 });
 regionBox.innerHTML = html;
 if(expandedRegion && REGION_PREFECTURES[expandedRegion]){
 prefBox.className = "prefecture-buttons open";
-prefBox.innerHTML =
-'<button type="button" data-prefecture="region:' + esc(expandedRegion)
-+ '" class="' + (filters.prefecture === "region:" + expandedRegion
-? "active" : "") + '">' + esc(expandedRegion) + "すべて</button>"
-+ REGION_PREFECTURES[expandedRegion].map(pref =>
-'<button type="button" data-prefecture="' + esc(pref) + '" class="'
+prefBox.innerHTML = REGION_PREFECTURES[expandedRegion].map(pref =>
+'<button type="button" data-prefecture="' + esc(pref)
++ '" aria-pressed="' + (filters.prefecture === pref) + '" class="'
 + (filters.prefecture === pref ? "active" : "") + '">'
 + esc(prefShort(pref)) + "</button>").join("");
 }else{
@@ -425,12 +457,28 @@ cursor = new Date(Number(m[1]), Number(m[2])-1, 1);
 }
 renderCalendar();
 }
+function cleanTitle(rec){
+let title = String(rec.title || "").trim();
+const shop = String(rec.shop || "").trim();
+if(shop){
+["【" + shop + "】", "〖" + shop + "〗", "[" + shop + "]", shop].forEach(prefix => {
+if(title.startsWith(prefix)) title = title.slice(prefix.length).trim();
+});
+}
+return title || String(rec.title || "");
+}
 function entryHtml(rec, label){
 const priv = privateFor(rec.url);
+const shop = String(rec.shop || "").trim();
+const venue = String(rec.venue || "").trim();
+const pref = String(rec.prefecture || "").trim();
+const showVenue = venue && venue !== shop && !(shop && venue.includes(shop));
+const showPref = pref && !(showVenue && venue.includes(pref))
+&& !(shop && shop.includes(pref));
 const meta = [
-rec.shop? "【" + rec.shop + "】": "",
-rec.venue || "",
-rec.prefecture || "",
+shop? "【" + shop + "】": "",
+showVenue? venue: "",
+showPref? pref: "",
 label || "",
 ].filter(Boolean).join("｜");
 function periodText(label, startValue, endValue){
@@ -450,7 +498,7 @@ periodText("販売期間", rec.purchase_start, rec.purchase_end),
 return '<div class="entry">'
 + '<span class="cat-badge cat-' + esc(rec.category) + '">'
 + esc(CATEGORY_LABELS[rec.category] || "その他") + "</span> "
-+ '<span class="title">' + esc(rec.title) + "</span>"
++ '<span class="title">' + esc(cleanTitle(rec)) + "</span>"
 + '<div class="meta">' + esc(meta) + "</div>"
 + (dates? '<div class="meta">' + esc(dates) + "</div>": "")
 + (rec.url? '<div><a href="' + esc(rec.url) + '" target="_blank" rel="noopener">'
@@ -644,9 +692,18 @@ $("regionFilter").addEventListener("click", ev => {
 const btn = ev.target.closest("button");
 if(!btn) return;
 if(btn.dataset.region){
-expandedRegion = expandedRegion === btn.dataset.region
-? "" : btn.dataset.region;
+const region = btn.dataset.region;
+if(expandedRegion === region
+&& filters.prefecture === "region:" + region){
+// 地域まるごと表示中にもう一度押したら、県の枠だけ閉じる。
+expandedRegion = "";
 renderRegionFilter();
+return;
+}
+// 地域を押したら、その地域まるごとをすぐ表示して県の枠を開く。
+expandedRegion = region;
+filters.prefecture = "region:" + region;
+saveFilters(); renderFilterButtons(); renderCalendar();
 return;
 }
 if(btn.dataset.regionValue){
