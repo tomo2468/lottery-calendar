@@ -1,0 +1,1009 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>抽選カレンダー（共有）</title>
+<style>
+:root{
+    --bg:#ffffff; --panel:#ffffff; --panel2:#ffffff; --line:#f97316;
+    --text:#000000; --muted:#333333; --accent1:#ea580c; --accent2:#f97316;
+    --danger:#9a3412; --warn:#c2410c; --ok:#000000;
+    --card-bg:#ffffff; --input-bg:#ffffff; --shadow:0 4px 14px rgba(249,115,22,.14);
+    --privacy-bg:#ffffff; --privacy-line:#f97316;
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#ffffff;color:var(--text);font-family:"Segoe UI","Hiragino Kaku Gothic ProN","Yu Gothic UI",Meiryo,sans-serif;}
+header,main{position:relative;z-index:1}
+header{padding:20px 28px 4px}
+h1{font-size:25px;margin:0}
+h1.grad{color:#000000;border-bottom:3px solid var(--accent2)}
+main{max-width:1080px;margin:0 auto;padding:10px 20px 60px}
+.panel{background:#ffffff;
+border:2px solid var(--line);border-radius:16px;padding:18px;margin:14px 0;
+box-shadow:var(--shadow)}
+.panel h2{margin:0 0 8px;font-size:17px}
+.hint{color:var(--muted);font-size:13px;line-height:1.65;margin:6px 0}
+.privacy{border:1px solid var(--privacy-line);background:var(--privacy-bg);
+border-radius:12px;padding:10px 14px;font-size:13px;line-height:1.65}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel2);
+color:var(--text);border-radius:999px;padding:8px 14px;font-size:14px}
+button:hover{border-color:var(--accent2)}
+.filter-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.filter-row.flabel{font-size:12px;color:var(--muted);font-weight:700;min-width:64px}
+.filter-row button{border-radius:999px;padding:6px 16px;font-weight:700;opacity:.55}
+.filter-row button.active{opacity:1;background:#ffedd5;
+border:2px solid var(--accent1);color:#000000}
+.region-filter{align-items:flex-start}
+.region-buttons{display:flex;gap:8px;flex-wrap:wrap;flex:1}
+.region-buttons button{border-radius:999px;padding:6px 14px;font-weight:700;opacity:.6}
+.region-buttons button.active{opacity:1;background:#ffedd5;
+border:2px solid var(--accent1);color:#000000}
+.region-buttons button.expanded{opacity:1;border-color:var(--accent2)}
+.prefecture-buttons{display:none;gap:6px;flex-wrap:wrap;width:100%;
+margin:2px 0 4px 72px;padding:8px 10px;border:1px dashed var(--line);
+border-radius:14px;background:var(--card-bg)}
+.prefecture-buttons.open{display:flex}
+.prefecture-buttons button{border-radius:999px;padding:4px 12px;font-size:13px;
+font-weight:700;opacity:.65}
+.prefecture-buttons button.active{opacity:1;background:#ffedd5;
+border:2px solid var(--accent1);color:#000000}
+.top-bar{display:flex;justify-content:flex-start;margin-bottom:6px}
+.small-btn{padding:4px 12px;font-size:12px;font-weight:700}
+.region-setting-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;
+margin:10px 2px 0}
+#prefectureSummary{font-weight:800;font-size:13px}
+.region-chips{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;
+padding:6px 2px;-webkit-overflow-scrolling:touch}
+.region-chips button{flex:0 0 auto;border-radius:999px;padding:5px 14px;
+font-weight:700;opacity:.65}
+.region-chips button.active{opacity:1;background:#ffedd5;
+border:2px solid var(--accent1);color:#000000}
+.prefecture-panel{max-height:280px;overflow-y:auto;border:1px dashed var(--line);
+border-radius:14px;padding:10px 12px;margin:4px 0;background:var(--card-bg)}
+.prefecture-panel h4{margin:10px 0 5px;font-size:13px;color:var(--accent1)}
+.prefecture-panel h4:first-of-type{margin-top:2px}
+.pref-check{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);
+border-radius:999px;padding:4px 11px;margin:2px;font-size:13px;font-weight:700;
+cursor:pointer;opacity:.65}
+.pref-check:has(input:checked){opacity:1;background:#ffedd5;border:2px solid var(--accent1)}
+.pref-check input{accent-color:#ea580c;margin:0}
+.prefecture-panel .panel-actions{display:flex;gap:8px;flex-wrap:wrap;
+align-items:center;margin-bottom:4px}
+select,textarea,input{background:var(--card-bg);color:var(--text);border:1px solid var(--line);
+border-radius:10px;padding:8px;font-size:14px;font-family:inherit}
+.calendar-head{display:flex;align-items:center;gap:10px;margin:10px 0;flex-wrap:wrap}
+.calendar-head.month{font-size:19px;font-weight:800;min-width:140px;text-align:center}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.weekday{text-align:center;color:var(--muted);font-size:12px;font-weight:700;padding:4px 0}
+.weekday.sun{color:#c2410c}.weekday.sat{color:#000000}
+.day{min-height:68px;background:var(--card-bg);border:1px solid var(--line);
+border-radius:12px;padding:7px;cursor:pointer;overflow:hidden}
+.day.other-month{opacity:.38}
+.day.today{outline:2px solid var(--accent2);outline-offset:-2px}
+.day.selected{outline:2px solid var(--accent1);outline-offset:-2px}
+.day-num{font-weight:800;font-size:14px;margin-bottom:5px}
+.event{display:block;width:100%;text-align:left;border:none;border-radius:7px;
+padding:3px 6px;margin:3px 0;font-size:11px;line-height:1.35;color:var(--text);
+white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.event.pokemon{background:#ffedd5;border:1px solid #f97316;border-left:5px solid #ea580c}
+.event.onepiece{background:repeating-linear-gradient(45deg,#ffffff 0 6px,#ffedd5 6px 12px);border:1px dashed #000000;border-left:5px solid #000000}
+.event.other{background:#ffffff;border:1px dotted #000000;border-left:5px solid #f97316}
+.event.etype{font-weight:800}
+.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin:8px 0}
+.swatch{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:5px}
+.entry{background:var(--card-bg);border:1px solid var(--line);border-radius:12px;
+padding:12px 14px;margin:8px 0;font-size:14px;line-height:1.6}
+.entry.title{font-weight:800}
+.entry a{color:var(--accent2)}
+.meta{color:var(--muted);font-size:13px}
+.cat-badge{font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px;
+border:1px solid var(--line);white-space:nowrap}
+.cat-pokemon{color:#000000;border:2px solid #ea580c;background:#ffedd5}
+.cat-onepiece{color:#000000;border:2px dashed #000000;background:#ffffff}
+.cat-yugioh{color:#000000;border:2px solid #000000;background:#ffedd5}
+.cat-other{color:var(--muted)}
+.top-buttons{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;margin:4px 0}
+.big-btn{border:2px solid var(--accent1);background:#ffedd5;border-radius:14px;
+padding:10px 4px;font-size:15px;font-weight:800;color:#000000}
+.big-btn .count{font-size:18px;color:var(--accent1)}
+.big-btn small{display:block;font-size:11px;font-weight:700;color:var(--muted);margin-top:2px}
+.big-btn.active{background:#fed7aa;outline:2px solid var(--accent1);outline-offset:-2px}
+.count-line{font-size:11px;font-weight:700;line-height:1.45;white-space:nowrap}
+.count-line.apply{color:var(--accent1)}
+.result-badge{font-size:10px;font-weight:800;border-radius:999px;padding:0 6px;
+border:1px solid var(--accent1);background:#ffedd5;white-space:nowrap}
+.deadline-remaining{font-weight:800;color:var(--accent1);font-size:14px;margin-bottom:4px}
+.apply-btn{display:inline-block;background:#f97316;border:2px solid #ea580c;
+color:#ffffff !important;font-weight:800;border-radius:999px;
+padding:8px 22px;margin:6px 0;text-decoration:none}
+.state-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.state-btn{border:1px solid var(--line);background:#ffffff;color:#000000;
+border-radius:999px;padding:6px 16px;font-weight:700;opacity:.65}
+.state-btn.small{padding:3px 12px;font-size:12px}
+.state-btn.on{opacity:1;background:#f97316;border:2px solid #ea580c;color:#ffffff;
+box-shadow:0 0 0 3px #ffedd5,0 2px 10px rgba(249,115,22,.55)}
+.state-btn.win.on{background:#ea580c}
+.state-btn.lose.on{background:#000000;border-color:#000000;box-shadow:0 0 0 3px #ffedd5}
+.empty{color:var(--muted);text-align:center;padding:22px 0}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.intake-panel{border:2px solid var(--accent1)}
+.intake-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.intake-row textarea{flex:1 1 320px;min-height:52px;resize:vertical}
+.intake-row button.primary{background:#ffedd5;
+border:2px solid var(--accent1);color:#000000;font-weight:800;padding:10px 26px}
+#intakeStatus{font-size:13px;color:var(--muted)}
+#intakeStatus.ok{color:var(--ok)} #intakeStatus.err{color:var(--danger)}
+#notice{font-size:13px;color:var(--ok)}
+details.help{padding:10px 14px}
+details.help summary{cursor:pointer;font-weight:800;color:var(--accent1);font-size:15px;padding:4px 0}
+details.help .hint{margin:8px 0}
+@media (max-width:720px){
+.prefecture-buttons{margin-left:0}
+main{padding:6px 8px 36px}
+header{padding:12px 12px 0}
+h1{font-size:20px}
+.panel{padding:10px;margin:8px 0;border-radius:12px}
+.panel h2{font-size:15px;margin-bottom:4px}
+.hint{font-size:12px;margin:4px 0}
+button{padding:6px 10px;font-size:13px}
+.filter-row{gap:5px;margin:5px 0}
+.filter-row .flabel{min-width:38px}
+.filter-row button,.region-buttons button{padding:4px 10px;font-size:12px}
+.prefecture-buttons{padding:6px;gap:4px}
+.prefecture-buttons button{padding:3px 9px;font-size:12px}
+.intake-row{gap:6px;margin-top:6px}
+.intake-row textarea{min-height:40px;flex-basis:200px;padding:8px}
+.intake-row button.primary{padding:8px 18px}
+.calendar-head{gap:6px;margin:6px 0}
+.calendar-head .month{font-size:16px;min-width:104px}
+.calendar-head button{padding:5px 9px;font-size:12px}
+.legend{gap:8px;font-size:11px;margin:5px 0}
+.calendar-grid{gap:3px}
+.weekday{font-size:11px;padding:2px 0}
+.day{min-height:52px;padding:3px;border-radius:8px}
+.day-num{font-size:12px;margin-bottom:2px}
+.event{font-size:9px;padding:1px 3px;margin:2px 0;border-radius:5px;line-height:1.25}
+.entry{padding:8px 10px;font-size:13px;line-height:1.5}
+.top-buttons{gap:5px}
+.big-btn{padding:8px 2px;font-size:12px;border-radius:10px}
+.big-btn .count{display:block;font-size:15px}
+.big-btn small{display:none}
+.count-line{font-size:9px}
+.apply-btn{padding:7px 18px}
+}
+</style>
+</head>
+<body>
+<header>
+<div class="top-bar"><button type="button" class="small-btn" id="helpToggle" aria-expanded="false">使い方</button></div>
+<h1><span class="grad">抽選カレンダー</span></h1>
+<div class="row"></div>
+<p class="hint" id="exportedAt"></p>
+<div class="row" id="refreshRow" hidden>
+<button type="button" id="refreshBtn">最新に更新する</button>
+<span class="hint" id="loadStatus"></span>
+</div>
+</header>
+<main>
+<details class="panel help" id="helpPanel" hidden>
+<summary>説明・使い方</summary>
+<p class="hint">まず上の4つのボタン（受付中／締切／販売期間／カレンダー）を押し、
+次にスクロールで県を選びます。情報は下の1つの場所だけに切り替わって出ます。
+カレンダーの1日の中の数字は応募・結果・受取の件数（最終日）で、
+日付を押すとすぐ下にその日の詳細が出ます（最初は今日）。</p>
+<p class="hint">枠の外の小さい「地域設定」で、自分の県を地域をまたいで複数選べます
+（例：東京と千葉、滋賀と兵庫）。設定で選んだ県だけがスクロールに出ます。
+スクロールで1つの県を選ぶとその県だけ、「全部」で設定した県全部が出ます。
+スクロールで選んでも地域設定自体は変わりません。設定はこの端末に保存され、
+カレンダーが更新されても残ります。「リセット」で全部表示に戻ります。</p>
+<p class="hint">抽選URLを「#url」欄に貼って「追加」を押すと、Discordで振り分けられて
+このカレンダーにも入ります。反映まで少し時間がかかります。
+知らないサイトのURLは、管理者の確認待ちになることがあります。</p>
+<div class="privacy">🔒 「応募済」「当選」「落選」の印は、この端末のブラウザの中だけに
+保存されます。管理者や他の人には見えませんし、サーバーにも送られません。
+地域設定も同じくこの端末の中だけに保存されます。</div>
+</details>
+<section class="panel intake-panel" id="intakePanel">
+<h2>#url　抽選URLを貼る</h2>
+<p class="hint" id="intakeHint">抽選URLを貼って「追加」を押してください（複数OK）。</p>
+<div class="intake-row">
+<textarea id="intakeUrls" placeholder="抽選URLを貼る（複数ある場合は改行）"></textarea>
+<button type="button" class="primary" id="intakeBtn">追加</button>
+</div>
+<div class="row"><span id="intakeStatus"></span></div>
+</section>
+<div class="region-setting-bar">
+<button type="button" class="small-btn" id="prefectureSettingToggle" aria-expanded="false">地域設定</button>
+<span id="prefectureSummary"></span>
+</div>
+<div class="prefecture-panel" id="prefectureButtons" hidden></div>
+<section class="panel">
+<div class="top-buttons">
+<button type="button" class="big-btn" id="openBtn">受付中 <span class="count" id="openCount">0件</span><small>今応募できる抽選</small></button>
+<button type="button" class="big-btn" id="deadlineBtn">締切 <span class="count" id="deadlineCount">0件</span><small>締切が近い順</small></button>
+<button type="button" class="big-btn" id="purchaseBtn">販売期間 <span class="count" id="purchaseCount">0件</span><small>販売中・これから</small></button>
+<button type="button" class="big-btn" id="calendarBtn">カレンダー<small>日付で見る</small></button>
+</div>
+<div class="region-chips" id="regionFilter"></div>
+<div class="filter-row" id="categoryFilters">
+<span class="flabel">商品</span>
+<button type="button" data-category="all">全部</button>
+<button type="button" data-category="pokemon">ポケカ</button>
+<button type="button" data-category="onepiece">ワンピ</button>
+<button type="button" data-category="yugioh">遊戯王</button>
+<button type="button" data-category="other">その他</button>
+</div>
+<div id="calendarWrap">
+<div class="calendar-head">
+<button type="button" id="prevMonth">← 前の月</button>
+<div class="month" id="calendarMonth"></div>
+<button type="button" id="nextMonth">次の月 →</button>
+<button type="button" id="thisMonth">今月</button>
+</div>
+<div class="legend">
+<span><span class="swatch" style="background:#ffedd5;border:2px solid #ea580c"></span>ポケカ</span>
+<span><span class="swatch" style="background:repeating-linear-gradient(45deg,#fff 0 4px,#ffedd5 4px 8px);border:1px dashed #000"></span>ワンピ</span>
+<span><span class="swatch" style="background:#ffedd5;border:2px solid #000"></span>遊戯王</span>
+<span><span class="swatch" style="background:#fff;border:1px dotted #000"></span>その他</span>
+</div>
+<div class="calendar-grid" id="calendarGrid"></div>
+</div>
+<div id="mainDetail"></div>
+</section>
+
+</main>
+<script>
+"use strict";
+let RECORDS = [];
+let PREFECTURES = ["全国", "宮城県", "茨城県", "栃木県", "群馬県", "埼玉県", "千葉県", "東京都", "神奈川県", "新潟県", "富山県", "愛知県", "岐阜県", "三重県", "岡山県", "福岡県", "大分県"];
+const EXPORTED_AT = "";
+const DATA_URL = "https://gist.githubusercontent.com/tomo2468/d67b65dec3654976f7f6e2b8e0c2bd68/raw/lottery-calendar.json";
+const AUTO_UPDATE = true;
+const INTAKE_URL = "https://discordapp.com/api/webhooks/1581354826858635375/zjQfzLEkwGSZQOu3HGpgJONCwxzicjkVWzCAtvdyWLSjTD3j2l3dsSJYubwLmJFsN8Cr";
+const INTAKE_MODE = "webhook";
+const STATE_KEY = "lottery-share-state-v1";
+const FILTER_KEY = "lottery-share-filters-v1";
+const CATEGORY_LABELS = {pokemon:"ポケカ", onepiece:"ワンピ", yugioh:"遊戯王", other:"その他"};
+const $ = id => document.getElementById(id);
+const esc = s => String(s?? "").replace(/[&<>"']/g,
+c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+if(AUTO_UPDATE){
+$("exportedAt").textContent =
+"共有カレンダー（開くたび最新の抽選情報を読み込みます）";
+$("refreshRow").hidden = false;
+}else{
+$("exportedAt").textContent =
+"共有カレンダー（" + EXPORTED_AT + " 時点の抽選情報です。新しい抽選は入りません）";
+}
+
+// ---- フィルター状態（このブラウザだけに保存）
+// 保存キーは固定。管理者がindex.htmlを置き直しても、同じ場所（同じURL）
+// なら localStorage は残るので、都道府県の選択もそのまま残る。
+let filters = {category:"all", selectedPrefectures:null, includeNationwide:true};
+const REGION_PREFECTURES = {
+"北海道":["北海道"],
+"東北":["青森県","岩手県","宮城県","秋田県","山形県","福島県"],
+"関東":["茨城県","栃木県","群馬県","埼玉県","千葉県","東京都","神奈川県"],
+"北陸・甲信越":["新潟県","富山県","石川県","福井県","山梨県","長野県"],
+"中部":["愛知県","岐阜県","三重県","静岡県"],
+"関西":["滋賀県","京都府","大阪府","兵庫県","奈良県","和歌山県"],
+"中国":["鳥取県","島根県","岡山県","広島県","山口県"],
+"四国":["徳島県","香川県","愛媛県","高知県"],
+"九州・沖縄":["福岡県","佐賀県","長崎県","熊本県","大分県","宮崎県","鹿児島県","沖縄県"]
+};
+const ALL_PREFECTURES = Object.values(REGION_PREFECTURES).flat();
+function normalizeSelectedPrefectures(value){
+if(value === null || value === undefined) return null;
+if(!Array.isArray(value)) return null;
+const valid = ALL_PREFECTURES.filter(pref => value.includes(pref));
+return valid.length >= ALL_PREFECTURES.length ? null : valid;
+}
+try{
+const saved = JSON.parse(localStorage.getItem(FILTER_KEY) || "null");
+if(saved && typeof saved === "object"){
+filters.category = saved.category || "all";
+if("selectedPrefectures" in saved){
+filters.selectedPrefectures =
+normalizeSelectedPrefectures(saved.selectedPrefectures);
+filters.includeNationwide = saved.includeNationwide !== false;
+}else if(saved.prefecture && saved.prefecture !== "all"){
+// 旧版（1つだけ選ぶ形）からの移行
+const old = String(saved.prefecture);
+if(old === "全国"){
+filters.selectedPrefectures = [];
+filters.includeNationwide = true;
+}else if(old.startsWith("region:") && REGION_PREFECTURES[old.slice(7)]){
+filters.selectedPrefectures = REGION_PREFECTURES[old.slice(7)].slice();
+filters.includeNationwide = false;
+}else if(ALL_PREFECTURES.includes(old)){
+filters.selectedPrefectures = [old];
+filters.includeNationwide = false;
+}
+}
+}
+}catch(e){}
+function saveFilters(){
+try{ localStorage.setItem(FILTER_KEY, JSON.stringify(filters));}catch(e){}
+}
+if(!["all","pokemon","onepiece","yugioh","other"].includes(filters.category)){
+filters.category = "all";
+}
+function prefShort(pref){
+return pref === "北海道" ? pref : pref.replace(/[都府県]$/, "");
+}
+// 「地域設定」とスクロールは別々に働く。
+// 地域設定（selectedPrefectures、nullなら全部の都道府県＋全国は
+// includeNationwide）はこの端末に保存される。スクロールには設定で
+// 選んだ県だけが出て、スクロールで県を選ぶとその県だけ表示される。
+// スクロールの選択（scrollPrefecture）は設定を変えないし保存もしない。
+let scrollPrefecture = "all";
+function settingsPrefectures(){
+return filters.selectedPrefectures === null
+? ALL_PREFECTURES.slice() : filters.selectedPrefectures.slice();
+}
+function scrollChipValues(){
+const values = ["all"].concat(settingsPrefectures());
+if(filters.includeNationwide !== false) values.push("全国");
+return values;
+}
+function normalizeScrollPrefecture(){
+if(scrollPrefecture === "全国"
+&& filters.includeNationwide === false) scrollPrefecture = "all";
+else if(scrollPrefecture !== "all" && scrollPrefecture !== "全国"
+&& !settingsPrefectures().includes(scrollPrefecture)){
+scrollPrefecture = "all";
+}
+return scrollPrefecture;
+}
+function prefectureMatches(pref){
+if(scrollPrefecture === "全国"){
+return pref === "全国" || pref === "不明" || !pref;
+}
+if(scrollPrefecture !== "all") return pref === scrollPrefecture;
+if(pref === "全国" || pref === "不明" || !pref){
+return filters.includeNationwide !== false;
+}
+if(filters.selectedPrefectures === null) return true;
+return filters.selectedPrefectures.includes(pref);
+}
+function selectedPrefectureSummary(){
+const selected = filters.selectedPrefectures;
+let text;
+if(selected === null) text = "全部の都道府県";
+else if(!selected.length) text = "都道府県なし";
+else{
+const names = selected.map(prefShort);
+text = names.slice(0, 8).join("・")
++ (names.length > 8 ? " ほか" + (names.length - 8) + "件" : "");
+}
+return text + (filters.includeNationwide !== false ? "＋全国" : "（全国は非表示）");
+}
+function renderScrollChips(){
+const chipBox = $("regionFilter");
+if(!chipBox) return;
+normalizeScrollPrefecture();
+chipBox.innerHTML = scrollChipValues().map(value => {
+const label = value === "all" ? "全部"
+: value === "全国" ? "全国" : prefShort(value);
+return '<button type="button" data-scroll-prefecture="' + esc(value)
++ '" class="' + (scrollPrefecture === value ? "active" : "")
++ '" aria-pressed="' + (scrollPrefecture === value) + '">'
++ esc(label) + "</button>";
+}).join("");
+}
+function renderRegionFilter(){
+const panel = $("prefectureButtons");
+const summary = $("prefectureSummary");
+if(!panel) return;
+if(summary) summary.textContent = selectedPrefectureSummary();
+renderScrollChips();
+const selected = filters.selectedPrefectures;
+const scrollTop = panel.scrollTop;
+let html = '<div class="panel-actions">'
++ '<label class="pref-check"><input type="checkbox" id="nationwideToggle"'
++ (filters.includeNationwide !== false ? " checked" : "")
++ '>全国も表示</label>'
++ '<button type="button" id="prefectureAllBtn">全部表示</button>'
++ '<button type="button" id="prefectureNoneBtn">選択を空にする</button>'
++ '<button type="button" id="prefectureReset">リセット</button>'
++ '<span class="hint">ここで選んだ県だけがスクロールに出ます。自分の県だけにしたい時は「選択を空にする」→県にチェック</span></div>';
+Object.keys(REGION_PREFECTURES).forEach(region => {
+html += '<h4 data-region-group="' + esc(region) + '">' + esc(region) + "</h4>"
++ REGION_PREFECTURES[region].map(pref =>
+'<label class="pref-check"><input type="checkbox" data-prefecture="'
++ esc(pref) + '"'
++ ((selected === null || selected.includes(pref)) ? " checked" : "")
++ ">" + esc(prefShort(pref)) + "</label>").join("");
+});
+panel.innerHTML = html;
+panel.scrollTop = scrollTop;
+}
+
+// ---- 応募済／当選／落選（このブラウザだけに保存。1人1人別々）
+let stateData = {};
+try{ stateData = JSON.parse(localStorage.getItem(STATE_KEY) || "{}") || {};}
+catch(e){ stateData = {}; }
+function saveState(){
+try{ localStorage.setItem(STATE_KEY, JSON.stringify(stateData));}catch(e){}
+}
+function stateFor(url){
+return stateData[url] || {applied:false, result:""};
+}
+function setState(url, patch){
+const next = Object.assign({}, stateFor(url), patch);
+if(!next.applied && !next.result){ delete stateData[url]; }
+else{ stateData[url] = next; }
+saveState();
+}
+function bindStateButtons(root){
+root.querySelectorAll("[data-state-action]").forEach(btn => {
+btn.addEventListener("click", () => {
+const url = btn.dataset.stateUrl;
+const action = btn.dataset.stateAction;
+const cur = stateFor(url);
+if(action === "applied") setState(url, {applied: !cur.applied});
+else if(action === "win") setState(url, {result: cur.result === "win" ? "" : "win"});
+else if(action === "lose") setState(url, {result: cur.result === "lose" ? "" : "lose"});
+renderAllViews();
+});
+});
+}
+
+// ---- 日付ユーティリティ
+function dateKey(d){
+return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0")
++ "-" + String(d.getDate()).padStart(2,"0");
+}
+function parseDay(text){
+const m = String(text || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+return m? m[1] + "-" + m[2] + "-" + m[3]: "";
+}
+function addDays(key, days){
+const m = key.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+if(!m) return "";
+const d = new Date(Number(m[1]), Number(m[2])-1, Number(m[3]) + days);
+return dateKey(d);
+}
+function jpDate(key){
+const m = String(key || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+if(!m) return key || "";
+const year = Number(m[1]) === new Date().getFullYear()? "": m[1] + "年";
+return year + Number(m[2]) + "月" + Number(m[3]) + "日";
+}
+
+// ---- イベント生成とフィルター
+function recordEvents(rec){
+const events = [];
+const deadline = parseDay(rec.apply_deadline);
+if(deadline){
+events.push({type:"apply", label:"締切", start_date:deadline,
+end_date:deadline, deadline_date:deadline, rec:rec});
+}
+const resultDates = [parseDay(rec.result_date), parseDay(rec.result_end)]
+.filter(Boolean).sort();
+const result = resultDates.length ? resultDates[resultDates.length-1] : "";
+if(result){
+events.push({type:"result", label:"結果", start_date:result,
+end_date:result, deadline_date:"", rec:rec});
+}
+const pEnd = parseDay(rec.purchase_end);
+if(pEnd){
+events.push({type:"purchase", label:"販売最終日", start_date:pEnd,
+end_date:pEnd, deadline_date:"", rec:rec});
+}
+return events;
+}
+function recordMatches(rec){
+if(filters.category!== "all" && rec.category!== filters.category) return false;
+if(!prefectureMatches(rec.prefecture)) return false;
+return true;
+}
+function visibleEvents(){
+const out = [];
+RECORDS.forEach(rec => {
+if(!recordMatches(rec)) return;
+recordEvents(rec).forEach(ev => { out.push(ev); });
+});
+out.sort((a,b) => (a.start_date + a.rec.title).localeCompare(b.start_date + b.rec.title));
+return out;
+}
+function undatedRecords(){
+return RECORDS.filter(rec => {
+if(!recordMatches(rec)) return false;
+if(rec.result_text) return true;
+return recordEvents(rec).length === 0;
+});
+}
+
+// ---- メイン4ボタン（受付中／締切／販売期間／カレンダー）
+// 詳細は #mainDetail の1か所だけ。ボタンを押すと中身が切り替わるので、
+// 同じ情報が重なって出ることはない。カレンダーは常にその上にある。
+function filteredRecords(){
+return RECORDS.filter(recordMatches);
+}
+function isOpenRecord(rec, today){
+const deadline = parseDay(rec.apply_deadline);
+if(!deadline || deadline < today) return false;
+const start = parseDay(rec.apply_start);
+return !start || start <= today;
+}
+function openRecords(){
+const today = dateKey(new Date());
+return filteredRecords().filter(rec => isOpenRecord(rec, today))
+.sort((a,b) => (parseDay(a.apply_deadline) + a.title)
+.localeCompare(parseDay(b.apply_deadline) + b.title));
+}
+function deadlineRecords(){
+const today = dateKey(new Date());
+return filteredRecords().filter(rec => {
+const deadline = parseDay(rec.apply_deadline);
+return deadline && deadline >= today;
+}).sort((a,b) => (parseDay(a.apply_deadline) + a.title)
+.localeCompare(parseDay(b.apply_deadline) + b.title));
+}
+// 販売期間中、またはこれから販売期間に入るもの。
+function isPurchaseRecord(rec, today){
+const end = parseDay(rec.purchase_end);
+const start = parseDay(rec.purchase_start);
+if(end) return end >= today;
+return !!start && start >= today;
+}
+function purchaseSortKey(rec){
+return (parseDay(rec.purchase_start) || parseDay(rec.purchase_end))
++ "|" + (parseDay(rec.purchase_end) || "9999-12-31") + "|" + rec.title;
+}
+function purchaseRecords(){
+const today = dateKey(new Date());
+return filteredRecords().filter(rec => isPurchaseRecord(rec, today))
+.sort((a,b) => purchaseSortKey(a).localeCompare(purchaseSortKey(b)));
+}
+let currentView = "calendar";
+const LIST_VIEWS = {
+open:{heading:"受付中", label:"受付中", records:openRecords},
+deadline:{heading:"締切が近い順", label:"締切", records:deadlineRecords},
+purchase:{heading:"販売期間", label:"販売期間", records:purchaseRecords},
+};
+function renderTopButtons(){
+$("openCount").textContent = openRecords().length + "件";
+$("deadlineCount").textContent = deadlineRecords().length + "件";
+$("purchaseCount").textContent = purchaseRecords().length + "件";
+$("openBtn").classList.toggle("active", currentView === "open");
+$("deadlineBtn").classList.toggle("active", currentView === "deadline");
+$("purchaseBtn").classList.toggle("active", currentView === "purchase");
+$("calendarBtn").classList.toggle("active", currentView === "calendar");
+$("calendarBtn").setAttribute("aria-pressed",
+String(currentView === "calendar"));
+}
+function renderMainDetail(){
+const box = $("mainDetail");
+if(currentView === "calendar"){
+box.innerHTML = dayDetailHtml(visibleEvents()) + undatedHtml();
+}else{
+const view = LIST_VIEWS[currentView];
+const list = view.records();
+box.innerHTML = "<h3>" + view.heading + "（" + list.length + "件）</h3>"
++ (list.length
+? list.map(rec => entryHtml(rec, view.label)).join("")
+: '<div class="empty">該当する抽選はありません。</div>');
+}
+bindStateButtons(box);
+renderTopButtons();
+}
+function showView(kind, scroll){
+currentView = kind;
+renderMainDetail();
+if(scroll){
+const target = kind === "calendar" ? $("calendarWrap") : $("mainDetail");
+target.scrollIntoView({behavior:"smooth", block:"start"});
+}
+}
+$("openBtn").addEventListener("click", () => showView("open", true));
+$("deadlineBtn").addEventListener("click", () => showView("deadline", true));
+$("purchaseBtn").addEventListener("click", () => showView("purchase", true));
+$("calendarBtn").addEventListener("click", () => showView("calendar", true));
+function deadlineRemainingText(rec){
+const m = String(rec.apply_deadline || "").trim()
+.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/);
+if(!m) return "";
+const day = m[1] + "-" + m[2] + "-" + m[3];
+const today = dateKey(new Date());
+const diff = Math.round((new Date(day + "T00:00:00")
+- new Date(today + "T00:00:00")) / 86400000);
+const time = m[4] ? " " + m[4] + ":" + m[5] : "";
+const when = jpDate(day) + time + "まで";
+if(diff < 0) return "締切済み（" + jpDate(day) + time + "）";
+if(diff === 0) return "締切は今日" + time + "まで";
+if(diff === 1) return "締切まであと1日（明日" + time + "まで）";
+return "締切まであと" + diff + "日（" + when + "）";
+}
+
+// ---- カレンダー描画
+let cursor = new Date(); cursor.setDate(1);
+let selectedDate = dateKey(new Date());
+function shortLabel(ev, key){
+if(ev.type === "apply") return "締切";
+if(ev.type === "result") return "結果";
+return "販売最終";
+}
+// 応募済の印は結果（結果最終日）のセルにだけ反映する。
+// 当選／落選の印は受取（販売最終日）のセルにだけ反映する。
+// 日付が分からない抽選は該当イベントが無いのでバッジも出ない。
+function resultBadgeHtml(dayEvents){
+const seenResultUrls = new Set(), seenPurchaseUrls = new Set();
+let applied = 0, win = 0, lose = 0;
+dayEvents.forEach(ev => {
+if(ev.type === "result" && !seenResultUrls.has(ev.rec.url)){ seenResultUrls.add(ev.rec.url); if(stateFor(ev.rec.url).applied) applied++; }
+if(ev.type !== "purchase") return;
+if(seenPurchaseUrls.has(ev.rec.url)) return;
+seenPurchaseUrls.add(ev.rec.url);
+const st = stateFor(ev.rec.url);
+if(st.result === "win") win++;
+else if(st.result === "lose") lose++;
+});
+let shown = "";
+if(applied) shown += '<div><span class="result-badge">応募済' + applied + "</span></div>";
+if(win) shown += '<div><span class="result-badge">当選' + win + "</span></div>";
+if(lose) shown += '<div><span class="result-badge">落選' + lose + "</span></div>";
+return shown;
+}
+function renderCalendar(){
+const events = visibleEvents();
+const year = cursor.getFullYear(), month = cursor.getMonth();
+$("calendarMonth").textContent = year + "年" + (month+1) + "月";
+const first = new Date(year, month, 1);
+const start = new Date(year, month, 1 - first.getDay());
+const todayKey = dateKey(new Date());
+let html = ["日","月","火","水","木","金","土"].map((d,i) =>
+'<div class="weekday' + (i===0?" sun":i===6?" sat":"") + '">' + d + "</div>").join("");
+for(let i=0;i<42;i++){
+const date = new Date(start.getFullYear(), start.getMonth(), start.getDate()+i);
+const key = dateKey(date);
+const dayEvents = events.filter(ev => ev.start_date <= key && key <= ev.end_date);
+const counts = {apply:0, result:0, purchase:0};
+dayEvents.forEach(ev => { if(counts[ev.type] !== undefined) counts[ev.type]++; });
+let shown = "";
+if(counts.apply) shown += '<div class="count-line apply">応募' + counts.apply + "件</div>";
+if(counts.result) shown += '<div class="count-line">結果' + counts.result + "件</div>";
+if(counts.purchase) shown += '<div class="count-line">受取' + counts.purchase + "件</div>";
+shown += resultBadgeHtml(dayEvents);
+html += '<div class="day' + (date.getMonth()!==month?" other-month":"")
++ (key===todayKey?" today":"") + (key===selectedDate?" selected":"")
++ '" data-date="' + key + '"><div class="day-num">' + date.getDate()
++ "</div>" + shown + "</div>";
+}
+$("calendarGrid").innerHTML = html;
+document.querySelectorAll(".day").forEach(el => {
+el.addEventListener("click", () => selectDay(el.dataset.date));
+});
+if(currentView === "calendar") renderMainDetail();
+else renderTopButtons();
+}
+function selectDay(key){
+currentView = "calendar";
+selectedDate = key;
+const m = key.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+if(m && (Number(m[1])!== cursor.getFullYear() || Number(m[2])-1!== cursor.getMonth())){
+cursor = new Date(Number(m[1]), Number(m[2])-1, 1);
+}
+renderCalendar();
+}
+function cleanTitle(rec){
+let title = String(rec.title || "").trim();
+const shop = String(rec.shop || "").trim();
+if(shop){
+["【" + shop + "】", "〖" + shop + "〗", "[" + shop + "]", shop].forEach(prefix => {
+if(title.startsWith(prefix)) title = title.slice(prefix.length).trim();
+});
+}
+return title || String(rec.title || "");
+}
+function entryHtml(rec, label){
+const st = stateFor(rec.url);
+const remaining = deadlineRemainingText(rec);
+const shop = String(rec.shop || "").trim();
+const venue = String(rec.venue || "").trim();
+const pref = String(rec.prefecture || "").trim();
+const showVenue = venue && venue !== shop && !(shop && venue.includes(shop));
+const showPref = pref && !(showVenue && venue.includes(pref))
+&& !(shop && shop.includes(pref));
+const meta = [
+shop? "【" + shop + "】": "",
+showVenue? venue: "",
+showPref? pref: "",
+label || "",
+].filter(Boolean).join("｜");
+function periodText(label, startValue, endValue){
+const start = parseDay(startValue), end = parseDay(endValue);
+if(start && end && start !== end) return label + " " + jpDate(start) + "〜" + jpDate(end);
+if(end) return label + " 〜" + jpDate(end);
+if(start) return label + " " + jpDate(start) + "〜";
+return "";
+}
+const dates = [
+periodText("応募期間", rec.apply_start, rec.apply_deadline),
+rec.result_date || rec.result_end
+? periodText("結果", rec.result_date, rec.result_end)
+: (rec.result_text? "結果 " + rec.result_text: ""),
+periodText("販売期間", rec.purchase_start, rec.purchase_end),
+].filter(Boolean).join("｜");
+return '<div class="entry">'
++ (remaining ? '<div class="deadline-remaining">' + esc(remaining) + "</div>" : "")
++ '<span class="cat-badge cat-' + esc(rec.category) + '">'
++ esc(CATEGORY_LABELS[rec.category] || "その他") + "</span> "
++ '<span class="title">' + esc(cleanTitle(rec)) + "</span>"
++ '<div class="meta">' + esc(meta) + "</div>"
++ (dates? '<div class="meta">' + esc(dates) + "</div>": "")
++ (rec.url? '<div><a class="apply-btn" href="' + esc(rec.url)
++ '" target="_blank" rel="noopener">応募ページを開く</a></div>': "")
++ '<div class="state-row">'
++ '<button type="button" class="state-btn' + (st.applied ? " on" : "")
++ '" data-state-action="applied" data-state-url="' + esc(rec.url)
++ '" aria-pressed="' + st.applied + '">応募済</button>'
++ '<button type="button" class="state-btn small win' + (st.result === "win" ? " on" : "")
++ '" data-state-action="win" data-state-url="' + esc(rec.url)
++ '" aria-pressed="' + (st.result === "win") + '">当選</button>'
++ '<button type="button" class="state-btn small lose' + (st.result === "lose" ? " on" : "")
++ '" data-state-action="lose" data-state-url="' + esc(rec.url)
++ '" aria-pressed="' + (st.result === "lose") + '">落選</button>'
++ "</div></div>";
+}
+function dayDetailHtml(events){
+if(!selectedDate){
+return '<p class="hint">日付を押すと、その日の抽選が出ます。</p>';
+}
+const dayEvents = events.filter(ev => ev.start_date <= selectedDate && selectedDate <= ev.end_date);
+return "<h3>" + esc(jpDate(selectedDate)) + "の抽選（" + dayEvents.length + "件）</h3>"
++ (dayEvents.length
+? dayEvents.map(ev => entryHtml(ev.rec, ev.label)).join("")
+: '<div class="empty">この日の抽選はありません。</div>');
+}
+function undatedHtml(){
+const list = undatedRecords();
+if(!list.length) return "";
+return "<h3>日付未定（" + list.length + "件）</h3>"
++ list.map(rec => entryHtml(rec, rec.result_text? "結果 " + rec.result_text: "日付未定")).join("");
+}
+
+// ---- フィルターUI
+function renderFilterButtons(){
+document.querySelectorAll("#categoryFilters button").forEach(btn => {
+btn.classList.toggle("active", filters.category === btn.dataset.category);
+});
+renderRegionFilter();
+}
+document.querySelectorAll("#categoryFilters button").forEach(btn => {
+btn.addEventListener("click", () => {
+filters.category = btn.dataset.category;
+saveFilters(); renderFilterButtons(); renderAllViews();
+});
+});
+function initPrefectures(){
+renderRegionFilter();
+}
+function afterPrefectureChange(rebuildPanel){
+saveFilters();
+normalizeScrollPrefecture();
+if(rebuildPanel) renderRegionFilter();
+else{
+if($("prefectureSummary")){
+$("prefectureSummary").textContent = selectedPrefectureSummary();
+}
+renderScrollChips();
+}
+renderAllViews();
+}
+$("prefectureSettingToggle").addEventListener("click", () => {
+const panel = $("prefectureButtons");
+panel.hidden = !panel.hidden;
+$("prefectureSettingToggle").setAttribute("aria-expanded",
+String(!panel.hidden));
+});
+$("helpToggle").addEventListener("click", () => {
+const panel = $("helpPanel");
+panel.hidden = !panel.hidden;
+panel.open = !panel.hidden;
+$("helpToggle").setAttribute("aria-expanded", String(!panel.hidden));
+});
+// スクロールで県を選んでも地域設定は変わらない（保存もしない）。
+$("regionFilter").addEventListener("click", ev => {
+const btn = ev.target.closest("button");
+if(!btn || !btn.dataset.scrollPrefecture) return;
+scrollPrefecture = btn.dataset.scrollPrefecture;
+normalizeScrollPrefecture();
+renderScrollChips();
+renderAllViews();
+});
+$("prefectureButtons").addEventListener("change", ev => {
+const input = ev.target;
+if(input.id === "nationwideToggle"){
+filters.includeNationwide = input.checked;
+afterPrefectureChange(false);
+return;
+}
+if(!input.dataset || !input.dataset.prefecture) return;
+const pref = input.dataset.prefecture;
+const current = filters.selectedPrefectures === null
+? ALL_PREFECTURES.slice() : filters.selectedPrefectures.slice();
+const next = input.checked
+? ALL_PREFECTURES.filter(p => p === pref || current.includes(p))
+: current.filter(p => p !== pref);
+filters.selectedPrefectures =
+next.length >= ALL_PREFECTURES.length ? null : next;
+afterPrefectureChange(false);
+});
+$("prefectureButtons").addEventListener("click", ev => {
+if(ev.target.id === "prefectureAllBtn"){
+filters.selectedPrefectures = null;
+afterPrefectureChange(true);
+}else if(ev.target.id === "prefectureNoneBtn"){
+filters.selectedPrefectures = [];
+afterPrefectureChange(true);
+}else if(ev.target.id === "prefectureReset"){
+filters.selectedPrefectures = null;
+filters.includeNationwide = true;
+scrollPrefecture = "all";
+afterPrefectureChange(true);
+}
+});
+initPrefectures();
+$("prevMonth").addEventListener("click", () => {
+cursor = new Date(cursor.getFullYear(), cursor.getMonth()-1, 1);
+renderCalendar();
+});
+$("nextMonth").addEventListener("click", () => {
+cursor = new Date(cursor.getFullYear(), cursor.getMonth()+1, 1);
+renderCalendar();
+});
+$("thisMonth").addEventListener("click", () => {
+const now = new Date();
+cursor = new Date(now.getFullYear(), now.getMonth(), 1);
+selectedDate = dateKey(now);
+renderCalendar();
+});
+
+function renderAllViews(){
+renderCalendar();
+if(currentView !== "calendar") renderMainDetail();
+}
+function renderAll(){
+initPrefectures();
+renderFilterButtons();
+renderAllViews();
+}
+let loadingRecords = false;
+async function loadLatestRecords(){
+if(!AUTO_UPDATE || !DATA_URL || loadingRecords) return;
+loadingRecords = true;
+const status = $("loadStatus");
+status.textContent = "最新の抽選情報を読み込んでいます…";
+try{
+const sep = DATA_URL.includes("?")? "&": "?";
+const res = await fetch(DATA_URL + sep + "t=" + Date.now(),
+{cache:"no-store"});
+if(!res.ok) throw new Error("HTTP " + res.status);
+const data = await res.json();
+const records = Array.isArray(data)? data: data.records;
+if(!Array.isArray(records)) throw new Error("データの形が違います");
+RECORDS = records;
+if(data && Array.isArray(data.prefectures)) PREFECTURES = data.prefectures;
+const updated = data && data.updated_at? "（最終更新 " + data.updated_at + "）": "";
+status.textContent = "最新の抽選情報です" + updated;
+renderAll();
+}catch(e){
+status.textContent = "最新の抽選情報を読み込めませんでした（"
++ e.message + "）。少し待って「最新に更新する」を押してください。";
+}finally{
+loadingRecords = false;
+}
+}
+$("refreshBtn").addEventListener("click", loadLatestRecords);
+document.addEventListener("visibilitychange", () => {
+if(document.visibilityState === "visible") loadLatestRecords();
+});
+// ---- #url 入力欄（中継またはDiscordの #url へ投稿する）
+(function initIntake(){
+const panel = $("intakePanel"), btn = $("intakeBtn"),
+      box = $("intakeUrls"), status = $("intakeStatus");
+if(!AUTO_UPDATE || !INTAKE_URL){
+panel.querySelector(".intake-row").hidden = true;
+$("intakeHint").textContent =
+"このカレンダーからの追加は未設定です。管理者が設定すると、ここに抽選URLを貼って追加できるようになります。";
+return;
+}
+function setStatus(text, cls){
+status.textContent = text;
+status.className = cls || "";
+}
+btn.addEventListener("click", async () => {
+const urls = (box.value.match(/https?:\/\/[^\s<>"')\]]+/g) || [])
+.map(u => u.replace(/[。、,.!?！？;；:：]+$/, ""));
+if(!urls.length){
+setStatus("抽選URLを貼ってください（httpから始まるURLです）。", "err");
+return;
+}
+if(urls.length > 100){
+setStatus("一度に追加できるのは100件までです。分けて貼ってください。", "err");
+return;
+}
+btn.disabled = true;
+setStatus("送信しています…");
+// Discordの1投稿の上限に収まるよう、長い一括投稿は分けて送る
+const chunks = [];
+let current = "";
+for(const u of urls){
+if(current && (current + "\n" + u).length > 1800){
+chunks.push(current); current = u;
+}else{
+current = current ? current + "\n" + u : u;
+}
+}
+if(current) chunks.push(current);
+let sent = false, opaque = false;
+for(const content of chunks){
+sent = false;
+try{
+const payload = INTAKE_MODE === "relay"
+? {content: content}
+: {content: content, username: "抽選カレンダー #url",
+   allowed_mentions: {parse: []}};
+const res = await fetch(INTAKE_URL, {
+method: "POST",
+headers: {"Content-Type": "application/json"},
+body: JSON.stringify(payload),
+});
+if(res.ok){
+let relayOk = true;
+if(INTAKE_MODE === "relay"){
+try{ const data = await res.json(); relayOk = !data || data.ok !== false; }
+catch(e){ relayOk = true; }
+}
+if(relayOk){ sent = true; }
+else{
+setStatus("送信できませんでした。管理者に伝えてください。", "err");
+}
+}
+else if(res.status === 429){
+setStatus("少し混み合っています。1分ほど待って、もう一度押してください。", "err");
+}
+else{
+setStatus("送信できませんでした（" + res.status +
+"）。管理者に伝えてください。", "err");
+}
+}catch(e){
+if(INTAKE_MODE === "relay"){
+setStatus("送信できませんでした。インターネット接続を確認して、もう一度押してください。", "err");
+break;
+}
+// CORS等で結果を読めない場合でも、届いていることがある。
+// フォーム形式で送り直し、失敗とは言い切らない。
+try{
+const form = new URLSearchParams();
+form.set("content", content);
+form.set("username", "抽選カレンダー #url");
+await fetch(INTAKE_URL, {method: "POST", mode: "no-cors", body: form});
+sent = true; opaque = true;
+}catch(e2){
+setStatus("送信できませんでした。インターネット接続を確認して、もう一度押してください。", "err");
+}
+}
+if(!sent) break;
+}
+btn.disabled = false;
+if(sent){
+box.value = "";
+setStatus(opaque
+? "送信しました。反映を確認しています…（抽選ボードが動いていないと入りません）"
+: "送信しました。振り分けが終わるとカレンダーに出ます（少し待ってください）。", "ok");
+setTimeout(loadLatestRecords, 5000);
+setTimeout(loadLatestRecords, 15000);
+}
+});
+})();
+renderAll();
+loadLatestRecords();
+</script>
+</body>
+</html>
